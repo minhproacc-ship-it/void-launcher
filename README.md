@@ -1,0 +1,145 @@
+# Void Launcher
+
+A sleek, modern Minecraft launcher with a Lunar-inspired interface, built-in offline
+accounts, instance management and one-click Modrinth mod & modpack installs.
+
+Void Launcher is built with **Electron + React + Vite** and talks directly to the
+official Mojang version manifest, the Fabric/Quilt meta servers and the public
+Modrinth API.
+
+## Features
+
+- **Modern dark UI** — custom frameless window, gradient accents, animated launch
+  overlay with a live game console.
+- **Offline accounts** — create unlimited local accounts; each gets the same
+  deterministic UUID an offline-mode server computes (`UUID.nameUUIDFromBytes`),
+  so your identity is stable across relaunches.
+- **Full launch pipeline** — downloads and verifies (SHA-1) the client jar,
+  libraries, natives and assets from Mojang, then builds the JVM/game arguments
+  and spawns the game with your Java runtime. Vanilla **and** Fabric/Quilt
+  loaders are supported; Java 8/16/17/21 requirements are checked automatically.
+- **Modrinth integration**
+  - Browse and search mods with category/version/loader filters.
+  - Install a mod into any instance in one click — the launcher picks the best
+    matching version automatically.
+  - Install complete modpacks from `.mrpack` archives: files, configs and
+    overrides, all hash-verified.
+- **Instance manager** — create, duplicate, delete and open instances; each has
+  its own `mods/`, `config/`, `saves/`, `resourcepacks/` and `shaderpacks/`
+  folders, plus per-instance RAM and JVM args.
+- **Shared cache** — assets and libraries are downloaded once and reused by
+  every instance.
+
+## Getting started
+
+### Requirements
+
+- Node.js 18 or newer
+- Java 8/17/21 matching the Minecraft versions you play (1.18+ needs 17,
+  1.20.5+ needs 21)
+- A Java runtime is only needed to *play* — the launcher itself runs on Electron
+
+### Development
+
+```bash
+git clone https://github.com/minhproacc-ship-it/void-launcher.git
+cd void-launcher
+npm install
+npm run dev
+```
+
+`npm run dev` starts Vite and Electron together with hot reload. The renderer
+also runs standalone in a browser with a mock backend — handy for UI work:
+
+```bash
+npm run build
+npm run preview
+```
+
+### Production build
+
+```bash
+npm run dist          # current platform
+npm run dist:win      # Windows NSIS installer
+npm run dist:linux    # Linux AppImage
+npm run dist:mac      # macOS DMG
+```
+
+Installers land in `release/`.
+
+### Tests
+
+A functional test suite exercises the launch core against the live Mojang,
+Fabric/Quilt and Modrinth APIs (44 checks):
+
+```bash
+node scripts/test-services.js
+```
+
+## Project structure
+
+```
+void-launcher/
+├── index.html                    # Vite entry (renderer)
+├── src/
+│   ├── main/                     # Electron main process
+│   │   ├── index.js              # frameless window + app lifecycle
+│   │   ├── preload.js            # contextBridge IPC surface (window.void)
+│   │   ├── ipc.js                # channel registration
+│   │   └── services/
+│   │       ├── paths.js          # data folder layout
+│   │       ├── settings.js       # global settings store
+│   │       ├── accounts.js       # offline accounts + UUID generation
+│   │       ├── download.js       # streaming downloads, SHA-1, retries
+│   │       ├── mojang.js         # version manifest, libs, natives, assets
+│   │       ├── fabric.js         # Fabric/Quilt loader profiles
+│   │       ├── modrinth.js       # search, mod install, .mrpack install
+│   │       ├── instances.js      # instance CRUD + mods folder
+│   │       └── launcher.js       # Java detection, JVM args, game spawn
+│   └── renderer/                 # React UI
+│       ├── App.jsx               # views, state, event wiring
+│       ├── lib/api.js            # IPC facade (+ browser mock for dev)
+│       └── components/           # Titlebar, Sidebar, views, modals, overlay
+└── electron-builder.yml          # packaging config
+```
+
+## How launching works
+
+1. The version manifest is fetched from `piston-meta.mojang.com` (cached on disk
+   for offline relaunches).
+2. For Fabric/Quilt instances, the loader profile from `meta.fabricmc.net` /
+   `meta.quiltmc.org` is merged over the vanilla version JSON.
+3. Client jar, libraries, natives and the asset index are downloaded with
+   concurrent workers, each file verified against its SHA-1 and skipped when
+   already valid.
+4. Natives are extracted into a per-version folder; JVM and game arguments are
+   rendered from the version JSON with the offline account identity
+   substituted in.
+5. The game process is spawned with the detected Java runtime and its output is
+   streamed to the in-launcher console.
+
+## Offline accounts — what you should know
+
+Offline accounts can join servers running in `online-mode=false`. Servers with
+online-mode enabled will reject them, and Mojang-authenticated skins are not
+available. Use the launcher accordingly and respect the rules of the servers
+you play on.
+
+## Roadmap
+
+- Microsoft account sign-in (OAuth device flow)
+- Forge / NeoForge support (installer processors)
+- Resource pack & shader browser
+- Auto-update channel
+
+## Contributing
+
+Issues and pull requests are welcome at
+[github.com/minhproacc-ship-it/void-launcher](https://github.com/minhproacc-ship-it/void-launcher).
+
+## License
+
+[MIT](LICENSE) © 2025 Minhlords
+
+Void Launcher is not affiliated with Mojang, Microsoft, Modrinth, FabricMC or
+Lunar Client. Minecraft is a trademark of Mojang Synergies AB.
