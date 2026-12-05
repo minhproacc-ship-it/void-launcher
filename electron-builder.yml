@@ -1,0 +1,36 @@
+appId: com.minhproacc.voidlauncher
+productName: Void Launcher
+copyright: Copyright (c) 2025 Minhlords
+
+directories:
+  output: release
+
+files:
+  - dist/**/*
+  - src/main/**/*
+  - package.json
+  - LICENSE
+  - README.md
+
+win:
+  target:
+    - nsis
+
+nsis:
+  oneClick: true
+  perMachine: false
+  artifactName: VoidLauncher-Setup-${version}.${ext}
+  deleteAppDataOnUninstall: false
+
+mac:
+  target:
+    - dmg
+  category: public.app-category.games
+
+linux:
+  target:
+    - AppImage
+  category: Game
+  maintainer: Minhlords
+
+npmRebuild: false
