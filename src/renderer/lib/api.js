@@ -1,0 +1,444 @@
+// Renderer-side API facade.
+//
+// Inside Electron this proxies every call to the preload bridge (window.void).
+// In a plain browser it falls back to a rich in-memory mock so the UI can be
+// developed, previewed and screenshotted without launching Electron.
+
+const bridge = typeof window !== 'undefined' ? window.void : null;
+
+export const isElectron = Boolean(bridge);
+
+function createMock() {
+  const listeners = {
+    launcherProgress: new Set(),
+    launcherLog: new Set(),
+    launcherStatus: new Set(),
+    modrinthProgress: new Set()
+  };
+  const emit = (key, payload) => listeners[key].forEach((callback) => callback(payload));
+  const delay = (ms) => new Promise((resolve) => setTimeout(resolve, ms));
+
+  const now = Date.now();
+  const iso = (daysAgo) => new Date(now - daysAgo * 86400000).toISOString();
+
+  const MOD_HITS = [
+    { projectId: 'mod-sodium', slug: 'sodium', title: 'Sodium', description: 'A modern rendering engine for Minecraft which greatly improves performance on a wide range of hardware.', author: 'jellysquid3', downloads: 4200000, follows: 22000, categories: ['optimization', 'fabric'], versions: ['1.21.4', '1.21.1', '1.20.6', '1.20.4', '1.20.1', '1.19.4'], latestVersion: '1.21.4' },
+    { projectId: 'mod-lithium', slug: 'lithium', title: 'Lithium', description: 'Optimizes a number of systems in the game (physics, mob AI, block ticking) without changing vanilla behaviour.', author: 'CaffeineMC', downloads: 1900000, follows: 12000, categories: ['optimization', 'fabric'], versions: ['1.21.4', '1.21.1', '1.20.1', '1.19.2'], latestVersion: '1.21.4' },
+    { projectId: 'mod-iris', slug: 'iris', title: 'Iris Shaders', description: 'A shaders mod designed to work alongside Sodium, bringing modern shader packs to a wide range of hardware.', author: 'coderbot', downloads: 3600000, follows: 18000, categories: ['optimization', 'utility', 'fabric'], versions: ['1.21.4', '1.20.1'], latestVersion: '1.21.4' },
+    { projectId: 'mod-fabric-api', slug: 'fabric-api', title: 'Fabric API', description: 'Lightweight and modular API providing common hooks and intercompatibility measures utilized by mods.', author: 'FabricMC', downloads: 8100000, follows: 31000, categories: ['library', 'utility', 'fabric'], versions: ['1.21.4', '1.20.1', '1.19.4'], latestVersion: '1.21.4' },
+    { projectId: 'mod-modmenu', slug: 'modmenu', title: 'Mod Menu', description: 'Adds a mod menu to view the list of mods you have installed, with metadata and configuration entrypoints.', author: 'Prospector', downloads: 5200000, follows: 16000, categories: ['utility', 'fabric'], versions: ['1.21.4', '1.20.1'], latestVersion: '1.21.4' },
+    { projectId: 'mod-appleskin', slug: 'appleskin', title: 'AppleSkin', description: 'Food/hunger-related HUD improvements: saturation overlay and food value tooltips.', author: 'squeek502', downloads: 3000000, follows: 9000, categories: ['food', 'utility', 'fabric'], versions: ['1.21.4', '1.20.1'], latestVersion: '1.21.4' },
+    { projectId: 'mod-minimap', slug: 'xaeros-minimap', title: "Xaero's Minimap", description: 'Adds a highly customizable minimap with waypoints, cave mode and world map integration.', author: 'xaero96', downloads: 2400000, follows: 8500, categories: ['utility', 'adventure', 'fabric'], versions: ['1.21.4', '1.20.1'], latestVersion: '1.21.4' },
+    { projectId: 'mod-immediatelyfast', slug: 'immediatelyfast', title: 'ImmediatelyFast', description: 'Optimizes immediate mode rendering with modern batched buffers for higher FPS.', author: 'RaphiMC', downloads: 1400000, follows: 5400, categories: ['optimization', 'fabric'], versions: ['1.21.4', '1.20.1'], latestVersion: '1.21.4' },
+    { projectId: 'mod-entityculling', slug: 'entityculling', title: 'Entity Culling', description: 'Skips rendering entities that are not visible, using async raytracing on the CPU.', author: 'tr7zw', downloads: 2200000, follows: 7300, categories: ['optimization', 'fabric'], versions: ['1.21.4', '1.20.1'], latestVersion: '1.21.4' },
+    { projectId: 'mod-ferritecore', slug: 'ferrite-core', title: 'FerriteCore', description: 'Memory usage optimizations that reduce the RAM footprint by a significant margin.', author: 'malte0811', downloads: 2600000, follows: 6100, categories: ['optimization', 'fabric'], versions: ['1.21.4', '1.20.1'], latestVersion: '1.21.4' }
+  ];
+
+  const MODPACK_HITS = [
+    { projectId: 'pk-fabo', slug: 'fabulously-optimized', title: 'Fabulously Optimized', description: 'A feature-packed, performant Fabric modpack that keeps the vanilla feel while boosting FPS and fixing annoyances.', author: 'robotkoer', downloads: 1200000, follows: 4100, categories: ['optimization', 'fabric'], versions: ['1.21.4', '1.21.1', '1.20.1'], latestVersion: '1.21.4' },
+    { projectId: 'pk-adrenaline', slug: 'adrenaline', title: 'Adrenaline', description: 'Performance-focused modpack with aggressive optimizations that stays fully vanilla-compatible.', author: 'AdrenalineMC', downloads: 420000, follows: 1500, categories: ['optimization', 'fabric'], versions: ['1.21.4', '1.20.1'], latestVersion: '1.21.4' },
+    { projectId: 'pk-additive', slug: 'additive', title: 'Additive', description: 'A vanilla+ modpack adding quality of life, world generation and visual improvements without leaving the base game.', author: 'Starmute', downloads: 380000, follows: 1300, categories: ['vanilla+', 'fabric'], versions: ['1.21.1', '1.20.1'], latestVersion: '1.21.1' },
+    { projectId: 'pk-simply-opt', slug: 'simply-optimized', title: 'Simply Optimized', description: 'Minimal modpack that only includes performance mods. No gameplay changes, maximum frames.', author: 'RaptorClaws', downloads: 610000, follows: 2100, categories: ['optimization', 'fabric'], versions: ['1.21.4', '1.20.1'], latestVersion: '1.21.4' },
+    { projectId: 'pk-cobblemon', slug: 'cobblemon-pack', title: 'Cobblemon Official Modpack', description: 'The official modpack for the Cobblemon mod: a Minecraft take on creature catching and battling.', author: 'Cobblemon Team', downloads: 900000, follows: 3500, categories: ['adventure', 'fabric'], versions: ['1.21.1', '1.20.1'], latestVersion: '1.21.1' }
+  ];
+
+  const state = {
+    instances: [
+      { id: 'inst-vanilla', name: 'Vanilla 1.21', version: '1.21.4', loader: 'vanilla', loaderVersion: null, ramMB: 2048, javaArgs: '', iconColor: '#4f8cff', modpack: null, createdAt: iso(20), lastPlayed: iso(1) },
+      { id: 'inst-fabric', name: 'Fabric Perf', version: '1.20.1', loader: 'fabric', loaderVersion: '0.16.9', ramMB: 4096, javaArgs: '', iconColor: '#7c5cff', modpack: null, createdAt: iso(12), lastPlayed: iso(0.2) },
+      { id: 'inst-quilt', name: 'Quilt Sandbox', version: '1.20.1', loader: 'quilt', loaderVersion: '0.28.1', ramMB: 4096, javaArgs: '', iconColor: '#3ddc97', modpack: null, createdAt: iso(6), lastPlayed: null }
+    ],
+    accounts: [
+      { id: 'acc-1', name: 'Steve', uuid: 'b50ad385-829d-3141-a216-7e7d7539ba7f', type: 'offline', createdAt: iso(30) }
+    ],
+    activeId: 'acc-1',
+    settings: { ramMB: 2048, javaPath: '', javaArgs: '-XX:+UseG1GC', width: 854, height: 480, keepConsoleOpen: true },
+    mods: {
+      'inst-vanilla': [],
+      'inst-fabric': [
+        { file: 'fabric-api-0.92.2+1.20.1.jar', enabled: true, size: 2214000, modified: now - 86400000 },
+        { file: 'sodium-fabric-0.5.8+mc1.20.1.jar', enabled: true, size: 952000, modified: now - 86400000 }
+      ],
+      'inst-quilt': []
+    }
+  };
+
+  const MC_VERSIONS = [
+    { id: '1.21.4', type: 'release', releaseTime: iso(8) },
+    { id: '1.21.3', type: 'release', releaseTime: iso(35) },
+    { id: '1.21.1', type: 'release', releaseTime: iso(95) },
+    { id: '1.21', type: 'release', releaseTime: iso(120) },
+    { id: '1.20.6', type: 'release', releaseTime: iso(180) },
+    { id: '1.20.4', type: 'release', releaseTime: iso(230) },
+    { id: '1.20.1', type: 'release', releaseTime: iso(320) },
+    { id: '1.19.4', type: 'release', releaseTime: iso(480) },
+    { id: '1.19.2', type: 'release', releaseTime: iso(540) },
+    { id: '1.18.2', type: 'release', releaseTime: iso(690) },
+    { id: '1.17.1', type: 'release', releaseTime: iso(820) },
+    { id: '1.16.5', type: 'release', releaseTime: iso(950) },
+    { id: '25w02a', type: 'snapshot', releaseTime: iso(3) }
+  ];
+
+  const loaderVersions = {
+    fabric: ['0.16.10', '0.16.9', '0.16.7', '0.16.5', '0.16.4'].map((version) => ({ version, stable: true })),
+    quilt: ['0.28.1', '0.28.0', '0.27.0'].map((version) => ({ version, stable: true }))
+  };
+
+  const uuidFor = (name) => {
+    let hash = 5381;
+    for (let i = 0; i < name.length; i++) hash = (hash * 33) ^ name.charCodeAt(i);
+    const hex = (hash >>> 0).toString(16).padStart(8, '0').repeat(4).slice(0, 32);
+    return `${hex.slice(0, 8)}-${hex.slice(8, 12)}-3${hex.slice(13, 16)}-8${hex.slice(17, 20)}-${hex.slice(20, 32)}`;
+  };
+
+  const fakeVersions = (projectId) =>
+    [0, 1, 2].map((i) => ({
+      id: `${projectId}-v${3 - i}`,
+      name: `${projectId} build ${3 - i}`,
+      versionNumber: `${(1 + (3 - i) * 0.1).toFixed(1)}.0+1.20.1`,
+      versionType: i === 0 ? 'release' : 'beta',
+      gameVersions: ['1.21.4', '1.20.1'],
+      loaders: ['fabric', 'quilt'],
+      dateCreated: new Date(Date.now() - i * 604800000).toISOString(),
+      changelog: '',
+      files: [
+        {
+          url: 'https://cdn.modrinth.com/mock/file.jar',
+          filename: `${projectId}-${3 - i}.jar`,
+          primary: true,
+          size: 800000 + i * 50000,
+          hashes: {}
+        }
+      ]
+    }));
+
+  let running = false;
+  let runningInstance = null;
+  let launchTimers = [];
+
+  return {
+    version: '1.0.0 (browser preview)',
+    platform: null,
+    window: { minimize() {}, maximize() {}, close() {} },
+
+    accounts: {
+      async list() {
+        return {
+          accounts: state.accounts.map((a) => ({ ...a })),
+          active: state.accounts.find((a) => a.id === state.activeId) || null
+        };
+      },
+      async create(name) {
+        const trimmed = String(name || '').trim();
+        if (!/^[A-Za-z0-9_]{3,16}$/.test(trimmed)) {
+          throw new Error('Username must be 3-16 characters: letters, numbers and underscores only.');
+        }
+        if (state.accounts.some((a) => a.name.toLowerCase() === trimmed.toLowerCase())) {
+          throw new Error('An account with this username already exists.');
+        }
+        const account = {
+          id: `acc-${Math.random().toString(36).slice(2, 8)}`,
+          name: trimmed,
+          uuid: uuidFor(trimmed),
+          type: 'offline',
+          createdAt: new Date().toISOString()
+        };
+        state.accounts.push(account);
+        if (!state.activeId) state.activeId = account.id;
+        return account;
+      },
+      async setActive(id) {
+        state.activeId = id;
+        return this.list();
+      },
+      async remove(id) {
+        state.accounts = state.accounts.filter((a) => a.id !== id);
+        if (state.activeId === id) state.activeId = state.accounts[0]?.id || null;
+        return this.list();
+      }
+    },
+
+    settings: {
+      async get() {
+        return { ...state.settings };
+      },
+      async set(patch) {
+        state.settings = { ...state.settings, ...patch };
+        return { ...state.settings };
+      }
+    },
+
+    instances: {
+      async list() {
+        return state.instances.map((instance) => ({ ...instance }));
+      },
+      async create(data) {
+        const instance = {
+          id: `inst-${Math.random().toString(36).slice(2, 8)}`,
+          name: String(data.name || 'Instance').slice(0, 40),
+          version: data.version,
+          loader: data.loader || 'vanilla',
+          loaderVersion: data.loaderVersion || null,
+          ramMB: data.ramMB || null,
+          javaArgs: data.javaArgs || '',
+          iconColor: data.iconColor || '#7c5cff',
+          modpack: data.modpack || null,
+          createdAt: new Date().toISOString(),
+          lastPlayed: null
+        };
+        state.instances.push(instance);
+        state.mods[instance.id] = [];
+        return { ...instance };
+      },
+      async update(id, patch) {
+        const instance = state.instances.find((i) => i.id === id);
+        if (!instance) throw new Error('Instance not found.');
+        Object.assign(instance, patch);
+        return { ...instance };
+      },
+      async remove(id) {
+        state.instances = state.instances.filter((i) => i.id !== id);
+        delete state.mods[id];
+        return { ok: true };
+      },
+      async duplicate(id) {
+        const instance = state.instances.find((i) => i.id === id);
+        if (!instance) throw new Error('Instance not found.');
+        const copy = {
+          ...instance,
+          id: `inst-${Math.random().toString(36).slice(2, 8)}`,
+          name: `${instance.name} (copy)`.slice(0, 40),
+          createdAt: new Date().toISOString(),
+          lastPlayed: null
+        };
+        state.instances.push(copy);
+        state.mods[copy.id] = (state.mods[id] || []).map((m) => ({ ...m }));
+        return copy;
+      },
+      async openDir() {},
+      async mods(id) {
+        return (state.mods[id] || []).map((mod) => ({ ...mod }));
+      }
+    },
+
+    versions: {
+      async minecraft() {
+        return MC_VERSIONS.map((version) => ({ ...version }));
+      },
+      async loaders(mcVersion, loader) {
+        return (loaderVersions[loader] || []).map((entry) => ({ ...entry }));
+      }
+    },
+
+    modrinth: {
+      async search(params) {
+        await delay(280);
+        const source = params.projectType === 'modpack' ? MODPACK_HITS : MOD_HITS;
+        const query = String(params.query || '').toLowerCase();
+        let hits = source.filter((hit) => {
+          if (
+            query &&
+            !hit.title.toLowerCase().includes(query) &&
+            !hit.description.toLowerCase().includes(query)
+          ) {
+            return false;
+          }
+          if (params.gameVersion && !hit.versions.includes(params.gameVersion)) return false;
+          if (params.loader && !hit.categories.includes(params.loader)) return false;
+          if (params.category && !hit.categories.includes(params.category)) return false;
+          return true;
+        });
+        if (params.index === 'downloads') hits = [...hits].sort((a, b) => b.downloads - a.downloads);
+        return { hits: hits.map((hit) => ({ ...hit, iconUrl: null })), total: hits.length };
+      },
+
+      async versions(projectId) {
+        await delay(220);
+        return fakeVersions(projectId);
+      },
+
+      async modpackVersions(projectId) {
+        await delay(260);
+        return fakeVersions(projectId).map((version) => ({
+          ...version,
+          files: [
+            {
+              url: 'https://cdn.modrinth.com/mock/pack.mrpack',
+              filename: `${projectId}.mrpack`,
+              primary: true,
+              size: 3200000,
+              hashes: {}
+            }
+          ]
+        }));
+      },
+
+      async installMod(instanceId, projectId) {
+        const instance = state.instances.find((i) => i.id === instanceId);
+        if (!instance) throw new Error('Instance not found.');
+        emit('modrinthProgress', { type: 'mod', stage: 'search', detail: 'Finding a compatible version' });
+        await delay(500);
+        emit('modrinthProgress', { type: 'mod', stage: 'download', detail: `Downloading ${projectId}-3.jar` });
+        await delay(900);
+        state.mods[instanceId] = [
+          ...(state.mods[instanceId] || []),
+          { file: `${projectId}-3.jar`, enabled: true, size: 850000, modified: Date.now() }
+        ];
+        return { file: `${projectId}-3.jar`, version: '1.3.0+1.20.1' };
+      },
+
+      async removeMod(instanceId, file) {
+        state.mods[instanceId] = (state.mods[instanceId] || []).filter((m) => m.file !== file);
+        return { ok: true };
+      },
+
+      async installModpack(projectId, versionId) {
+        const pack = MODPACK_HITS.find((p) => p.projectId === projectId) || MODPACK_HITS[0];
+        emit('modrinthProgress', { type: 'modpack', stage: 'download', detail: `Downloading ${pack.title}.mrpack`, percent: 0 });
+        await delay(1200);
+        const steps = [
+          [14, 'Downloading files 23/142'],
+          [35, 'Downloading files 61/142'],
+          [58, 'Downloading files 97/142'],
+          [86, 'Downloading files 142/142'],
+          [100, 'Applying configs and settings']
+        ];
+        for (const [percent, detail] of steps) {
+          emit('modrinthProgress', { type: 'modpack', stage: 'files', detail, percent });
+          await delay(900);
+        }
+        const instance = {
+          id: `inst-${Math.random().toString(36).slice(2, 8)}`,
+          name: pack.title.slice(0, 40),
+          version: '1.20.1',
+          loader: 'fabric',
+          loaderVersion: '0.16.9',
+          ramMB: null,
+          javaArgs: '',
+          iconColor: '#ffb020',
+          modpack: { projectId: pack.projectId, versionId, title: pack.title, iconUrl: null },
+          createdAt: new Date().toISOString(),
+          lastPlayed: null
+        };
+        state.instances.push(instance);
+        state.mods[instance.id] = [];
+        emit('modrinthProgress', { type: 'modpack', stage: 'done', detail: `${pack.title} installed`, percent: 100 });
+        return { ...instance };
+      },
+
+      onProgress(callback) {
+        listeners.modrinthProgress.add(callback);
+        return () => listeners.modrinthProgress.delete(callback);
+      }
+    },
+
+    launcher: {
+      async launch(instanceId) {
+        if (running) throw new Error('A game is already running.');
+        const account = state.accounts.find((a) => a.id === state.activeId);
+        if (!account) throw new Error('No active account. Create an offline account first (Accounts tab).');
+        const instance = state.instances.find((i) => i.id === instanceId);
+        if (!instance) throw new Error('Instance not found.');
+
+        running = true;
+        runningInstance = instanceId;
+
+        const script = [
+          { stage: 'version', percent: 2, detail: `Fetching metadata for ${instance.version}` },
+          { stage: 'client', percent: 5, detail: 'Downloading client jar' },
+          { stage: 'libraries', percent: 9, detail: 'Libraries 12/86' },
+          { stage: 'libraries', percent: 16, detail: 'Libraries 48/86' },
+          { stage: 'libraries', percent: 24, detail: 'Libraries 86/86' },
+          { stage: 'natives', percent: 27, detail: 'Extracting natives' },
+          { stage: 'assets', percent: 33, detail: 'Assets 120/1043' },
+          { stage: 'assets', percent: 45, detail: 'Assets 410/1043' },
+          { stage: 'assets', percent: 60, detail: 'Assets 720/1043' },
+          { stage: 'assets', percent: 80, detail: 'Assets 1043/1043' },
+          { stage: 'java', percent: 90, detail: 'Java 17 (auto-detected)' },
+          { stage: 'launch', percent: 97, detail: 'Starting Minecraft' }
+        ];
+        for (const step of script) {
+          emit('launcherProgress', step);
+          await delay(420);
+        }
+
+        emit('launcherProgress', { stage: 'launch', percent: 100, detail: 'Starting Minecraft' });
+        emit('launcherStatus', { running: true, instanceId });
+
+        const logs = [
+          `[main/INFO]: Loading Minecraft ${instance.version} with Fabric Loader 0.16.9`,
+          '[main/INFO]: Java is version 17.0.9, running on linux/amd64',
+          '[main/INFO]: Loading 12 mods:',
+          '[main/INFO]:   - fabricloader 0.16.9',
+          `[main/INFO]:   - minecraft ${instance.version}`,
+          '[main/INFO]:   - fabric-api 0.92.2',
+          '[main/INFO]:   - sodium 0.5.8',
+          '[Render thread/INFO]: Backend library: LWJGL version 3.3.1',
+          '[Render thread/INFO]: OpenGL initialized',
+          '[main/WARN]: Option requested for unknown key: render_distance_extra',
+          '[main/INFO]: Sound engine started',
+          '[Render thread/INFO]: Created: 512x512 textures-atlas',
+          `[Render thread/INFO]: Setting user: ${account.name}`,
+          '[main/INFO]: Advancement loading complete'
+        ];
+        for (const line of logs) {
+          emit('launcherLog', { instanceId, line });
+          await delay(520);
+        }
+
+        const timer = setTimeout(() => {
+          running = false;
+          emit('launcherLog', { instanceId, line: '[Void] Game exited with code 0' });
+          emit('launcherStatus', { running: false, instanceId, exitCode: 0 });
+        }, 6000);
+        launchTimers.push(timer);
+        return { ok: true, pid: 4242 };
+      },
+
+      async kill() {
+        launchTimers.forEach(clearTimeout);
+        launchTimers = [];
+        if (running) {
+          running = false;
+          emit('launcherLog', { instanceId: runningInstance, line: '[Void] Game process killed' });
+          emit('launcherStatus', { running: false, instanceId: runningInstance, exitCode: null });
+        }
+        return true;
+      },
+
+      async status() {
+        return { running, instanceId: runningInstance, startedAt: null, exitCode: null };
+      },
+
+      onProgress(callback) {
+        listeners.launcherProgress.add(callback);
+        return () => listeners.launcherProgress.delete(callback);
+      },
+      onLog(callback) {
+        listeners.launcherLog.add(callback);
+        return () => listeners.launcherLog.delete(callback);
+      },
+      onStatus(callback) {
+        listeners.launcherStatus.add(callback);
+        return () => listeners.launcherStatus.delete(callback);
+      }
+    },
+
+    util: {
+      async openExternal(url) {
+        if (/^https?:\/\//i.test(url)) window.open(url, '_blank', 'noopener');
+        return { ok: true };
+      },
+      async openDataDir() {
+        return { ok: true };
+      },
+      async pickJava() {
+        return null;
+      }
+    }
+  };
+}
+
+const api = bridge || createMock();
+
+export default api;
