@@ -1,0 +1,77 @@
+'use strict';
+
+const { contextBridge, ipcRenderer } = require('electron');
+
+const LAUNCHER_VERSION = '1.0.0';
+
+const invoke = (channel, ...args) => ipcRenderer.invoke(channel, ...args);
+
+function subscribe(channel, callback) {
+  const listener = (_event, payload) => callback(payload);
+  ipcRenderer.on(channel, listener);
+  return () => ipcRenderer.removeListener(channel, listener);
+}
+
+// The single bridge between the sandboxed renderer and the main process.
+contextBridge.exposeInMainWorld('void', {
+  version: LAUNCHER_VERSION,
+  platform: process.platform,
+
+  window: {
+    minimize: () => ipcRenderer.send('window:minimize'),
+    maximize: () => ipcRenderer.send('window:maximize'),
+    close: () => ipcRenderer.send('window:close')
+  },
+
+  accounts: {
+    list: () => invoke('accounts:list'),
+    create: (name) => invoke('accounts:create', name),
+    setActive: (id) => invoke('accounts:setActive', id),
+    remove: (id) => invoke('accounts:remove', id)
+  },
+
+  settings: {
+    get: () => invoke('settings:get'),
+    set: (patch) => invoke('settings:set', patch)
+  },
+
+  instances: {
+    list: () => invoke('instances:list'),
+    create: (data) => invoke('instances:create', data),
+    update: (id, patch) => invoke('instances:update', id, patch),
+    remove: (id) => invoke('instances:remove', id),
+    duplicate: (id) => invoke('instances:duplicate', id),
+    openDir: (id) => invoke('instances:openDir', id),
+    mods: (id) => invoke('instances:mods', id)
+  },
+
+  versions: {
+    minecraft: () => invoke('versions:minecraft'),
+    loaders: (mcVersion, loader) => invoke('versions:loaders', mcVersion, loader)
+  },
+
+  modrinth: {
+    search: (params) => invoke('modrinth:search', params),
+    versions: (projectId, filters) => invoke('modrinth:versions', projectId, filters),
+    installMod: (instanceId, projectId) => invoke('modrinth:installMod', instanceId, projectId),
+    removeMod: (instanceId, file) => invoke('modrinth:removeMod', instanceId, file),
+    modpackVersions: (projectId) => invoke('modrinth:modpackVersions', projectId),
+    installModpack: (projectId, versionId) => invoke('modrinth:installModpack', projectId, versionId),
+    onProgress: (callback) => subscribe('modrinth:progress', callback)
+  },
+
+  launcher: {
+    launch: (instanceId) => invoke('launcher:launch', instanceId),
+    kill: () => invoke('launcher:kill'),
+    status: () => invoke('launcher:status'),
+    onProgress: (callback) => subscribe('launcher:progress', callback),
+    onLog: (callback) => subscribe('launcher:log', callback),
+    onStatus: (callback) => subscribe('launcher:status-changed', callback)
+  },
+
+  util: {
+    openExternal: (url) => invoke('util:openExternal', url),
+    openDataDir: () => invoke('util:openDataDir'),
+    pickJava: () => invoke('util:pickJava')
+  }
+});
