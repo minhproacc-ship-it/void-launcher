@@ -1,6 +1,7 @@
 import React from 'react';
 import { Logo, Icon } from './icons.jsx';
 import Avatar from './Avatar.jsx';
+import api from '../lib/api.js';
 
 const NAV = [
   { id: 'home', label: 'Home', icon: 'home' },
@@ -52,7 +53,7 @@ export default function Sidebar({ view, onNavigate, account, gameRunning }) {
         </div>
       </button>
 
-      <div className="sidebar-foot">v1.0.0</div>
+      <div className="sidebar-foot">v{api.version}</div>
     </aside>
   );
 }

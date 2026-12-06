@@ -11,7 +11,7 @@ const { pipeline: pipelineAsync } = require('stream/promises');
 const { Readable, Transform } = require('stream');
 
 const USER_AGENT =
-  'VoidLauncher/1.0.0 (github.com/minhproacc-ship-it/void-launcher)';
+  'VoidLauncher/1.0.3 (github.com/minhproacc-ship-it/void-launcher)';
 
 async function fetchJson(url, options = {}) {
   const res = await fetch(url, {
