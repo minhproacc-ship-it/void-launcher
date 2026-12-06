@@ -146,7 +146,7 @@ async function main() {
     height: 480
   });
 
-  check('argv sets heap', argv.includes('-Xmx4096'));
+  check('argv sets heap (MB, unit-suffixed)', argv.includes('-Xmx4096m') && argv.includes('-Xms512m'));
   check('argv includes custom jvm args', argv.includes('-XX:+UseG1GC'));
   check('argv classpath joined', argv.some((arg) => arg.includes('/tmp/lib1.jar')));
   check('argv mainClass present', argv.includes('net.fabricmc.loader.impl.launch.knot.KnotClient'));

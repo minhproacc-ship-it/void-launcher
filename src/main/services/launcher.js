@@ -12,7 +12,7 @@ const instancesSvc = require('./instances');
 const paths = require('./paths');
 
 const LAUNCHER_NAME = 'VoidLauncher';
-const LAUNCHER_VERSION = '1.0.0';
+const LAUNCHER_VERSION = '1.0.2';
 
 // Progress weights per stage (percent of the total progress bar).
 const STAGE_WEIGHTS = {
@@ -79,7 +79,7 @@ function expandGlob(pattern) {
 
 function fileExists(candidate) {
   try {
-    fs.accessSync(candidate);
+    fs.accessSync(candidate, fs.constants ? fs.constants.F_OK : undefined);
     return true;
   } catch {
     return false;
@@ -261,9 +261,14 @@ function buildArgv({
   }
   const gameArgs = substitute(gameEntries, values);
 
+  // JVM heap sizes MUST carry an explicit unit suffix: without one the value
+  // is parsed as raw BYTES ("-Xmx4096" = 4 KB, which aborts the JVM with
+  // "Too small maximum heap"). Floats are rejected outright too, so clamp
+  // to a sane integer before formatting.
+  const heapMB = Math.max(512, Math.round(Number(ramMB) || 4096));
   const argv = [
-    `-Xms${Math.min(512, ramMB)}`,
-    `-Xmx${ramMB}`,
+    `-Xms${Math.min(512, heapMB)}m`,
+    `-Xmx${heapMB}m`,
     ...(extraJvmArgs || []),
     ...jvmArgs,
     mergedJson.mainClass,
@@ -307,7 +312,10 @@ async function launch(instanceId, { onProgress, onLog, onStatus } = {}) {
 
   const settings = await settingsSvc.get();
   const instanceDir = instancesSvc.getDirectory(instanceId);
-  const ramMB = instance.ramMB || settings.ramMB;
+  const ramMB = Math.max(
+    512,
+    Math.round(Number(instance.ramMB) || Number(settings.ramMB) || 4096)
+  );
   const extraJvmArgs = String(instance.javaArgs || settings.javaArgs || '')
     .split(/\s+/)
     .filter(Boolean);
