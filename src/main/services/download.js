@@ -3,7 +3,11 @@
 const crypto = require('crypto');
 const fs = require('fs');
 const path = require('path');
-const { pipeline } = require('stream');
+// Promise-based pipeline: stream.pipeline() (callback flavour) REQUIRES a
+// trailing callback; without one it throws
+// "The 'streams[stream.length - 1]' property must be of type function"
+// which crashed every download (game launch + mod installs).
+const { pipeline: pipelineAsync } = require('stream/promises');
 const { Readable, Transform } = require('stream');
 
 const USER_AGENT =
@@ -22,7 +26,7 @@ async function fetchJson(url, options = {}) {
 
 async function sha1File(file) {
   const hash = crypto.createHash('sha1');
-  await pipeline(fs.createReadStream(file), hash);
+  await pipelineAsync(fs.createReadStream(file), hash);
   return hash.digest('hex');
 }
 
@@ -76,7 +80,7 @@ async function downloadFile(url, dest, { sha1, size, onBytes } = {}) {
   const counter = new HashCounter(hash, (bytes) => onBytes && onBytes(bytes, total));
   const tmp = `${dest}.part`;
 
-  await pipeline(Readable.fromWeb(res.body), counter, fs.createWriteStream(tmp));
+  await pipelineAsync(Readable.fromWeb(res.body), counter, fs.createWriteStream(tmp));
 
   if (sha1) {
     const digest = hash.digest('hex');
