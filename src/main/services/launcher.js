@@ -79,7 +79,7 @@ function expandGlob(pattern) {
 
 function fileExists(candidate) {
   try {
-    fs.accessSync(candidate, fs.constants ? fs.constants.F_OK : undefined);
+    fs.accessSync(candidate);
     return true;
   } catch {
     return false;
