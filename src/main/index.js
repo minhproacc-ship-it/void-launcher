@@ -1,6 +1,7 @@
 'use strict';
 
 const { app, BrowserWindow, shell } = require('electron');
+const fs = require('fs');
 const path = require('path');
 
 const { registerIpc } = require('./ipc');
@@ -8,6 +9,14 @@ const { registerIpc } = require('./ipc');
 app.setName('Void Launcher');
 
 const DEV_SERVER_URL = process.env.VITE_DEV_SERVER_URL || null;
+
+// Launcher app icon (taskbar / dock / alt-tab). resources/icon.png sits at the
+// project root in development and is packed into the asar by electron-builder
+// in packaged builds, so this single relative path covers both cases.
+function resolveIconPath() {
+  const iconPath = path.join(__dirname, '..', '..', 'resources', 'icon.png');
+  return fs.existsSync(iconPath) ? iconPath : undefined;
+}
 
 let mainWindow = null;
 
@@ -25,6 +34,7 @@ function createWindow() {
     show: false,
     backgroundColor: '#07090d',
     title: 'Void Launcher',
+    icon: resolveIconPath(),
     webPreferences: {
       preload: path.join(__dirname, 'preload.js'),
       contextIsolation: true,

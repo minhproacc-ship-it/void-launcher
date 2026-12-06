@@ -4,10 +4,15 @@ copyright: Copyright (c) 2025 Minhlords
 
 directories:
   output: release
+  # electron-builder picks up resources/icon.png as the application icon for
+  # every platform (converted to .ico on Windows, .icns on macOS, embedded in
+  # the AppImage / desktop entry on Linux).
+  buildResources: resources
 
 files:
   - dist/**/*
   - src/main/**/*
+  - resources/icon.png
   - package.json
   - LICENSE
   - README.md
