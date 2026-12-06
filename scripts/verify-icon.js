@@ -70,7 +70,7 @@ if (fs.existsSync(iconPath)) {
 const indexJs = read('src/main/index.js');
 check(
   "index.js resolves the icon via path.join(__dirname, '..', '..', 'resources', 'icon.png')",
-  /path\.join\(\s*__dirname\s*,\s*'\.\. '\s*,\s*'\.\. '\s*,\s*'resources'\s*,\s*'icon\.png'\s*\)/.test(
+  /path\.join\(\s*__dirname\s*,\s*'\.\.'\s*,\s*'\.\.'\s*,\s*'resources'\s*,\s*'icon\.png'\s*\)/.test(
     indexJs
   )
 );

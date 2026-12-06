@@ -58,6 +58,7 @@ async function main() {
   // ---------------------------------------------------------- unit level
   console.log('\n[download] pipeline fix (live file)');
   const manifest = await mojang.getManifest(true);
+  const vEntry = manifest.versions.find((v) => v.id === '1.20.1');
   const vJson = await mojang.getVersionJson('1.20.1');
 
   // Small real file with a known sha1: the asset index.

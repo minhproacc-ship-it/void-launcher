@@ -31,7 +31,7 @@ export default function InstanceCard({
         <span className="instance-name">{instance.name}</span>
         <span className="instance-meta">
           <span className="badge">{instance.version}</span>
-          <span className={`badge badge-loader badge-${instance.loader}">
+          <span className={`badge badge-loader badge-${instance.loader}`}>
             {loaderLabel(instance.loader)}
           </span>
         </span>

@@ -26,7 +26,7 @@ export function ToastStack({ toasts }) {
   return (
     <div className="toast-stack">
       {toasts.map((toast) => (
-        <div key={toast.id} className={`toast toast-${toast.kind}">
+        <div key={toast.id} className={`toast toast-${toast.kind}`}>
           <Icon name={ICONS[toast.kind] || 'info'} size={16} />
           <div className="toast-text">
             <span className="toast-title">{toast.title}</span>
