@@ -1,0 +1,113 @@
+# This is the GitHub Actions workflow that builds the Windows installer.
+# It must live at .github/workflows/build-release.yml to take effect.
+# (Stored here as .txt because the bot's GitHub integration cannot write into
+# .github/workflows/ - copy it there once, manually.)
+
+name: Build Windows installer
+
+# Builds the NSIS installer on a Windows runner and publishes it to GitHub
+# Releases. The release then serves two purposes:
+#   1. End users download VoidLauncher-Setup-x.y.z.exe from the release page.
+#   2. Installed launchers auto-update from it (electron-updater reads
+#      latest.yml next to the installer).
+#
+# Triggers:
+#   - every push to main (a release for the current package.json version is
+#     created once; re-runs skip publishing if that version is already out)
+#   - manual runs from the Actions tab ("Run workflow")
+
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+concurrency:
+  group: build-windows-installer
+  cancel-in-progress: true
+
+permissions:
+  contents: write
+
+jobs:
+  build:
+    runs-on: windows-latest
+    steps:
+      - name: Check out
+        uses: actions/checkout@v4
+
+      - name: Set up Node
+        uses: actions/setup-node@v4
+        with:
+          node-version: 20
+
+      # package-lock.json is intentionally not committed; npm install resolves
+      # from the caret ranges in package.json.
+      - name: Install dependencies
+        run: npm install
+
+      - name: Read version
+        id: version
+        shell: bash
+        run: echo "version=$(node -p "require('./package.json').version")" >> "$GITHUB_OUTPUT"
+
+      - name: Skip if this version is already released
+        id: gate
+        shell: bash
+        env:
+          GH_TOKEN: ${{ github.token }}
+          VERSION: ${{ steps.version.outputs.version }}
+        run: |
+          tag="v$VERSION"
+          if gh release view "$tag" -R "$GITHUB_REPOSITORY" > /dev/null 2>&1; then
+            if gh release view "$tag" -R "$GITHUB_REPOSITORY" --json isDraft -q .isDraft | grep -qi true; then
+              echo "state=draft" >> "$GITHUB_OUTPUT"
+              echo "Release $tag exists as a draft - will rebuild into it."
+            else
+              echo "state=published" >> "$GITHUB_OUTPUT"
+              echo "Release $tag is already published - nothing to do."
+            fi
+          else
+            echo "state=none" >> "$GITHUB_OUTPUT"
+            echo "No release for $tag yet - building and publishing."
+          fi
+
+      - name: Build renderer
+        if: steps.gate.outputs.state != 'published'
+        run: npm run build
+
+      - name: Package and publish installer
+        if: steps.gate.outputs.state != 'published'
+        shell: bash
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: npx electron-builder --win nsis --publish always
+
+      # electron-builder drafts GitHub releases by default; make it public.
+      - name: Publish the release
+        if: steps.gate.outputs.state != 'published'
+        shell: bash
+        env:
+          GH_TOKEN: ${{ github.token }}
+          VERSION: ${{ steps.version.outputs.version }}
+        run: |
+          tag="v$VERSION"
+          gh release edit "$tag" -R "$GITHUB_REPOSITORY" --draft=false \
+            --title "Void Launcher $tag" \
+            --notes "Windows installer (NSIS, per-user, no admin needed).
+
+          - Download \`VoidLauncher-Setup-$VERSION.exe\`, run it, done.
+          - The launcher auto-updates from this releases page — future versions install themselves in the background.
+          - Windows SmartScreen may warn because the app is unsigned: choose *More info* → *Run anyway*."
+          echo "Release published: $(gh release view "$tag" -R "$GITHUB_REPOSITORY" --json url -q .url)"
+
+      # Keep the installer downloadable from the workflow run too, as a
+      # fallback if publishing failed.
+      - name: Upload installer as artifact
+        if: always() && steps.gate.outputs.state != 'published'
+        uses: actions/upload-artifact@v4
+        with:
+          name: windows-installer
+          if-no-files-found: warn
+          path: |
+            release/*.exe
+            release/latest.yml
