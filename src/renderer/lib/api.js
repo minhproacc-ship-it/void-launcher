@@ -130,7 +130,7 @@ function createMock() {
   ];
 
   return {
-    version: '1.0.5 (browser preview)',
+    version: '1.0.6 (browser preview)',
     platform: null,
     window: { minimize() {}, maximize() {}, close() {} },
 
