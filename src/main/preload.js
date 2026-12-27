@@ -2,7 +2,7 @@
 
 const { contextBridge, ipcRenderer } = require('electron');
 
-const LAUNCHER_VERSION = '1.0.3';
+const LAUNCHER_VERSION = '1.0.4';
 
 const invoke = (channel, ...args) => ipcRenderer.invoke(channel, ...args);
 
@@ -73,5 +73,12 @@ contextBridge.exposeInMainWorld('void', {
     openExternal: (url) => invoke('util:openExternal', url),
     openDataDir: () => invoke('util:openDataDir'),
     pickJava: () => invoke('util:pickJava')
+  },
+
+  updates: {
+    check: () => invoke('update:check'),
+    install: () => invoke('update:install'),
+    status: () => invoke('update:status'),
+    onStatus: (callback) => subscribe('update:status', callback)
   }
 });
