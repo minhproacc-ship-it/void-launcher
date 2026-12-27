@@ -10,6 +10,9 @@ const DEFAULTS = {
   javaPath: '',
   // Extra JVM arguments, space separated (e.g. "-XX:+UseG1GC -Dfml.ignoreInvalidMinecraftCertificates=true").
   javaArgs: '',
+  // Download a managed Temurin JDK from Adoptium when no suitable Java is
+  // installed (the launch pipeline then uses it automatically).
+  autoInstallJdk: true,
   // Game window size.
   width: 854,
   height: 480,
@@ -35,6 +38,7 @@ async function set(patch) {
   next.height = clamp(Math.round(Number(next.height) || DEFAULTS.height), 240, 4096);
   next.javaPath = String(next.javaPath || '').trim();
   next.javaArgs = String(next.javaArgs || '').trim();
+  next.autoInstallJdk = next.autoInstallJdk !== false;
   next.keepConsoleOpen = next.keepConsoleOpen !== false;
 
   await writeJson(paths.settingsFile, next);
