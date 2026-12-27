@@ -28,7 +28,7 @@ function createMock() {
     { projectId: 'mod-fabric-api', slug: 'fabric-api', title: 'Fabric API', description: 'Lightweight and modular API providing common hooks and intercompatibility measures utilized by mods.', author: 'FabricMC', downloads: 8100000, follows: 31000, categories: ['library', 'utility', 'fabric'], versions: ['1.21.4', '1.20.1', '1.19.4'], latestVersion: '1.21.4' },
     { projectId: 'mod-modmenu', slug: 'modmenu', title: 'Mod Menu', description: 'Adds a mod menu to view the list of mods you have installed, with metadata and configuration entrypoints.', author: 'Prospector', downloads: 5200000, follows: 16000, categories: ['utility', 'fabric'], versions: ['1.21.4', '1.20.1'], latestVersion: '1.21.4' },
     { projectId: 'mod-appleskin', slug: 'appleskin', title: 'AppleSkin', description: 'Food/hunger-related HUD improvements: saturation overlay and food value tooltips.', author: 'squeek502', downloads: 3000000, follows: 9000, categories: ['food', 'utility', 'fabric'], versions: ['1.21.4', '1.20.1'], latestVersion: '1.21.4' },
-    { projectId: 'mod-minimap', slug: 'xaeros-minimap', title: "Xaero's Minimap", description: 'Adds a highly customizable minimap with waypoints, cave mode and world map integration.', author: 'xaero96', downloads: 2400000, follows: 8500, categories: ['utility', 'adventure', 'fabric'], versions: ['1.21.4', '1.20.1'], latestVersion: '1.21.4' },
+    { projectId: 'mod-minimap', slug: 'xaeros-minimap', title: "Xaero's Minimap", description: 'Adds a highly customizable minimap with waypoints, cave mode, and world map integration.', author: 'xaero96', downloads: 2400000, follows: 8500, categories: ['utility', 'adventure', 'fabric'], versions: ['1.21.4', '1.20.1'], latestVersion: '1.21.4' },
     { projectId: 'mod-immediatelyfast', slug: 'immediatelyfast', title: 'ImmediatelyFast', description: 'Optimizes immediate mode rendering with modern batched buffers for higher FPS.', author: 'RaphiMC', downloads: 1400000, follows: 5400, categories: ['optimization', 'fabric'], versions: ['1.21.4', '1.20.1'], latestVersion: '1.21.4' },
     { projectId: 'mod-entityculling', slug: 'entityculling', title: 'Entity Culling', description: 'Skips rendering entities that are not visible, using async raytracing on the CPU.', author: 'tr7zw', downloads: 2200000, follows: 7300, categories: ['optimization', 'fabric'], versions: ['1.21.4', '1.20.1'], latestVersion: '1.21.4' },
     { projectId: 'mod-ferritecore', slug: 'ferrite-core', title: 'FerriteCore', description: 'Memory usage optimizations that reduce the RAM footprint by a significant margin.', author: 'malte0811', downloads: 2600000, follows: 6100, categories: ['optimization', 'fabric'], versions: ['1.21.4', '1.20.1'], latestVersion: '1.21.4' }
@@ -117,7 +117,7 @@ function createMock() {
   let launchTimers = [];
 
   return {
-    version: '1.0.3 (browser preview)',
+    version: '1.0.4 (browser preview)',
     platform: null,
     window: { minimize() {}, maximize() {}, close() {} },
 
@@ -434,6 +434,21 @@ function createMock() {
       },
       async pickJava() {
         return null;
+      }
+    },
+
+    updates: {
+      // The browser preview has no Electron underneath, so it is always
+      // up to date and there is nothing to install.
+      async check() {
+        return null;
+      },
+      async install() {},
+      async status() {
+        return null;
+      },
+      onStatus() {
+        return () => {};
       }
     }
   };
