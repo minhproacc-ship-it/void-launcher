@@ -12,7 +12,7 @@ const instancesSvc = require('./instances');
 const paths = require('./paths');
 
 const LAUNCHER_NAME = 'VoidLauncher';
-const LAUNCHER_VERSION = '1.0.3';
+const LAUNCHER_VERSION = '1.0.4';
 
 // Progress weights per stage (percent of the total progress bar).
 const STAGE_WEIGHTS = {
