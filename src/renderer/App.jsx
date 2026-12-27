@@ -9,6 +9,7 @@ import SettingsView from './components/SettingsView.jsx';
 import AccountsView from './components/AccountsView.jsx';
 import CreateInstanceModal from './components/CreateInstanceModal.jsx';
 import LaunchOverlay from './components/LaunchOverlay.jsx';
+import UpdateBar from './components/UpdateBar.jsx';
 import { ToastStack, useToasts } from './components/Toast.jsx';
 
 const MAX_LOG_LINES = 600;
@@ -33,6 +34,7 @@ export default function App() {
   const [selectedId, setSelectedId] = useState(null);
   const [createOpen, setCreateOpen] = useState(false);
   const [launch, setLaunch] = useState(initialLaunchState);
+  const [update, setUpdate] = useState(null);
   const { toasts, pushToast } = useToasts();
 
   // ------------------------------------------------------------ data load
@@ -61,6 +63,16 @@ export default function App() {
   }, [refreshInstances, refreshAccounts, refreshSettings]);
 
   // --------------------------------------------------------- event wiring
+  // Catch a status that was pushed before the renderer finished loading
+  // (e.g. an update that downloaded while the window was still white).
+  useEffect(() => {
+    api.updates.status().then(setUpdate).catch(() => {});
+    const offUpdate = api.updates.onStatus((status) => setUpdate(status));
+    return () => {
+      offUpdate();
+    };
+  }, []);
+
   useEffect(() => {
     const offProgress = api.launcher.onProgress((progress) => {
       setLaunch((state) => ({
@@ -125,6 +137,15 @@ export default function App() {
       offStatus();
       offInstall();
     };
+  }, [pushToast]);
+
+  // ---------------------------------------------------------- self update
+  const handleInstallUpdate = useCallback(async () => {
+    try {
+      await api.updates.install();
+    } catch (err) {
+      pushToast('error', 'Update failed', err.message);
+    }
   }, [pushToast]);
 
   // ------------------------------------------------------------- actions
@@ -279,6 +300,7 @@ export default function App() {
         />
       )}
 
+      <UpdateBar state={update} onInstall={handleInstallUpdate} />
       <ToastStack toasts={toasts} />
     </div>
   );
