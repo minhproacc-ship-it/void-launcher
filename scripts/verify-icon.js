@@ -1,7 +1,7 @@
 'use strict';
 
 /**
- * Regression tests for the v1.0.3 launcher app icon.
+ * Regression tests for the launcher app icon.
  *
  * Feature: the launcher uses resources/icon.png as its application icon.
  *   - BrowserWindow icon in dev AND packaged builds (single relative path:
@@ -9,7 +9,7 @@
  *   - electron-builder picks it up as the app icon for every platform
  *     (auto .ico on Windows, .icns on macOS, AppImage/desktop icon on Linux)
  *     via buildResources: resources.
- *   - Every hardcoded version string is kept in sync at 1.0.3.
+ *   - Every hardcoded version string matches the package.json version.
  *
  * These tests are static + filesystem checks only (no Electron needed):
  *   1. resources/icon.png is a valid square PNG >= 256x256
@@ -105,7 +105,7 @@ check(
   /^\s*-\s+resources\/icon\.png\s*$/m.test(builderYml)
 );
 
-// --- 4. Version consistency (v1.0.3) ------------------------------------------
+// --- 4. Version consistency ----------------------------------------------------
 
 const pkg = JSON.parse(read('package.json'));
 const version = pkg.version;

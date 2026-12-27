@@ -7,6 +7,17 @@ Void Launcher is built with **Electron + React + Vite** and talks directly to th
 official Mojang version manifest, the Fabric/Quilt meta servers and the public
 Modrinth API.
 
+## Downloads
+
+Grab the latest Windows installer (`VoidLauncher-Setup-x.y.z.exe`) from the
+[releases page](https://github.com/minhproacc-ship-it/void-launcher/releases).
+It installs per-user (no admin rights needed) and the launcher then **updates
+itself automatically** from those same releases — you never re-download an
+installer by hand.
+
+> Windows SmartScreen may warn on first launch because the app is unsigned:
+click *More info* → *Run anyway*.
+
 ## Features
 
 - **Modern dark UI** — custom frameless window, gradient accents, animated launch
@@ -29,6 +40,9 @@ Modrinth API.
   folders, plus per-instance RAM and JVM args.
 - **Shared cache** — assets and libraries are downloaded once and reused by
   every instance.
+- **Auto-update** — packaged builds check GitHub Releases in the background,
+  download the next version silently and apply it on restart (or on the
+  *Restart now* button in the update banner).
 
 ## Getting started
 
@@ -65,7 +79,10 @@ npm run dist:linux    # Linux AppImage
 npm run dist:mac      # macOS DMG
 ```
 
-Installers land in `release/`.
+Installers land in `release/`. Every push to `main` also triggers the
+[Build Windows installer](.github/workflows/build-release.yml) workflow, which
+builds the NSIS setup on a Windows runner and publishes it to GitHub Releases
+(the channel the launcher auto-updates from).
 
 ### Tests
 
@@ -130,7 +147,6 @@ you play on.
 - Microsoft account sign-in (OAuth device flow)
 - Forge / NeoForge support (installer processors)
 - Resource pack & shader browser
-- Auto-update channel
 
 ## Contributing
 
