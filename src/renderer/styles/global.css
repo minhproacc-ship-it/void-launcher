@@ -1171,6 +1171,49 @@ button {
   color: var(--accent);
 }
 
+/* ------------------------------------------- managed JDK panel (settings) */
+
+.jdk-box {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  padding: 12px 14px;
+  border: 1px solid var(--border);
+  border-radius: var(--radius-md);
+  background: rgba(255, 255, 255, 0.02);
+}
+
+.jdk-runtime-list {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 7px;
+}
+
+.jdk-chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 4px 10px;
+  border: 1px solid rgba(61, 220, 151, 0.35);
+  border-radius: 20px;
+  background: rgba(61, 220, 151, 0.08);
+  color: var(--success);
+  font-size: 11.5px;
+  font-weight: 600;
+}
+
+.jdk-empty {
+  font-size: 11.5px;
+  color: var(--text-dim);
+  line-height: 1.5;
+}
+
+.jdk-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
 /* ----------------------------------------------------------- accounts */
 
 .account-create {
