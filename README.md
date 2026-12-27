@@ -29,6 +29,11 @@ click *More info* → *Run anyway*.
   libraries, natives and assets from Mojang, then builds the JVM/game arguments
   and spawns the game with your Java runtime. Vanilla **and** Fabric/Quilt
   loaders are supported; Java 8/16/17/21 requirements are checked automatically.
+- **Automatic Java installs** — no JDK on the machine? The launcher downloads
+  the right Eclipse Temurin build straight from the Adoptium API (SHA-256
+  verified, no admin rights) and uses it immediately. Settings > Java also has
+  one-click *Install Java 17 / 21* buttons, and the whole thing can be turned
+  off if you prefer managing runtimes yourself.
 - **Modrinth integration**
   - Browse and search mods with category/version/loader filters.
   - Install a mod into any instance in one click — the launcher picks the best
@@ -49,9 +54,9 @@ click *More info* → *Run anyway*.
 ### Requirements
 
 - Node.js 18 or newer
-- Java 8/17/21 matching the Minecraft versions you play (1.18+ needs 17,
-  1.20.5+ needs 21)
-- A Java runtime is only needed to *play* — the launcher itself runs on Electron
+- **No Java install needed to play** — when the launcher finds no suitable
+  runtime it downloads a managed Temurin JDK from Adoptium into its data folder
+  (opt out in Settings and point it at your own JDK if you have one)
 
 ### Development
 
@@ -87,10 +92,16 @@ builds the NSIS setup on a Windows runner and publishes it to GitHub Releases
 ### Tests
 
 A functional test suite exercises the launch core against the live Mojang,
-Fabric/Quilt and Modrinth APIs (44 checks):
+Fabric/Quilt and Modrinth APIs (44 checks), and every feature ships with its
+own regression suite:
 
 ```bash
-node scripts/test-services.js
+node scripts/test-services.js     # launch core, live APIs
+node scripts/verify-jdk.js        # automatic JDK installs (Adoptium)
+node scripts/verify-updater.js    # installer + self-update wiring
+node scripts/verify-icon.js        # app icon packaging
+node scripts/verify-launch-fix.js  # JVM heap arguments
+node scripts/verify-fixes.js       # download pipeline
 ```
 
 ## Project structure
@@ -112,6 +123,7 @@ void-launcher/
 │   │       ├── fabric.js         # Fabric/Quilt loader profiles
 │   │       ├── modrinth.js       # search, mod install, .mrpack install
 │   │       ├── instances.js      # instance CRUD + mods folder
+│   │       ├── jdk.js            # managed Temurin runtimes (Adoptium)
 │   │       └── launcher.js       # Java detection, JVM args, game spawn
 │   └── renderer/                 # React UI
 │       ├── App.jsx               # views, state, event wiring
@@ -134,6 +146,10 @@ void-launcher/
    substituted in.
 5. The game process is spawned with the detected Java runtime and its output is
    streamed to the in-launcher console.
+6. When no suitable Java is installed (or the one found is too old for the
+   Minecraft version), a managed Temurin JDK is downloaded from Adoptium,
+   unpacked into the launcher data folder and used right away — the download
+   shows up in the *Java runtime* stage of the launch overlay.
 
 ## Offline accounts — what you should know
 
