@@ -10,9 +10,10 @@ const accounts = require('./accounts');
 const settingsSvc = require('./settings');
 const instancesSvc = require('./instances');
 const paths = require('./paths');
+const jdk = require('./jdk');
 
 const LAUNCHER_NAME = 'VoidLauncher';
-const LAUNCHER_VERSION = '1.0.4';
+const LAUNCHER_VERSION = '1.0.5';
 
 // Progress weights per stage (percent of the total progress bar).
 const STAGE_WEIGHTS = {
@@ -91,6 +92,11 @@ function javaCandidates(settings) {
   const list = [];
 
   if (settings.javaPath) list.push(settings.javaPath);
+  // Managed Temurin runtimes downloaded from Adoptium come right after the
+  // user's explicit choice: the launcher installed them on purpose.
+  for (const runtime of jdk.listManaged()) {
+    list.push(runtime.javaPath);
+  }
   if (process.env.JAVA_HOME) {
     list.push(path.join(process.env.JAVA_HOME, 'bin', exe));
   }
@@ -406,20 +412,30 @@ async function launch(instanceId, { onProgress, onLog, onStatus } = {}) {
   }
   progress('assets', 1, 'Assets ready');
 
-  // 6. Java.
+  // 6. Java. Missing or outdated runtimes are fixed automatically by
+  // downloading a managed Temurin JDK from Adoptium (opt-out in Settings).
   progress('java', 0, 'Locating Java');
-  const java = await findJava(settings);
-  if (!java) {
+  const requiredMajor = requiredJavaMajor(instance.version);
+  let java = await findJava(settings);
+  const usable = java && java.major >= requiredMajor;
+  if (!usable && settings.autoInstallJdk === false) {
     throw new Error(
-      'No Java installation found. Install Java 17+ (e.g. Adoptium Temurin) or set its path in Settings.'
+      `Minecraft ${instance.version} needs Java ${requiredMajor}+, but no suitable Java was found. ` +
+        'Enable "Download Java automatically" in Settings or install one from adoptium.net.'
     );
   }
-  const requiredMajor = requiredJavaMajor(instance.version);
-  if (java.major && java.major < requiredMajor) {
-    throw new Error(
-      `Minecraft ${instance.version} needs Java ${requiredMajor}+, but Java ${java.major} was found. ` +
-        'Install a newer JDK or point Settings to it.'
-    );
+  if (!usable) {
+    const detail =
+      `No Java ${requiredMajor}+ found — downloading Temurin ${requiredMajor} from Adoptium`;
+    if (onLog) onLog({ instanceId, line: `[Void] ${detail}` });
+    progress('java', 0.05, detail);
+    const runtime = await jdk.ensureJdk(requiredMajor, {
+      onProgress: (step) => {
+        const fraction = Math.max(0, Math.min(1, (step.percent || 0) / 100));
+        progress('java', 0.05 + fraction * 0.9, step.detail || 'Installing Java');
+      }
+    });
+    java = { path: runtime.javaPath, rawVersion: runtime.version, major: runtime.major };
   }
   progress('java', 1, `Java ${java.major} (${java.rawVersion})`);
 

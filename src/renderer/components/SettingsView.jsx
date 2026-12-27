@@ -1,10 +1,12 @@
-import React, { useState } from 'react';
+import React, { useEffect, useState } from 'react';
 import { Icon } from './icons.jsx';
 import api, { isElectron } from '../lib/api.js';
 
 export default function SettingsView({ settings, onSaved, pushToast }) {
   const [form, setForm] = useState(settings);
   const [saving, setSaving] = useState(false);
+  const [jdkState, setJdkState] = useState(null);
+  const [jdkInstall, setJdkInstall] = useState(null); // { major, stage, percent, detail }
 
   const set = (patch) => setForm((current) => ({ ...current, ...patch }));
 
@@ -25,6 +27,39 @@ export default function SettingsView({ settings, onSaved, pushToast }) {
   const handlePickJava = async () => {
     const picked = await api.util.pickJava();
     if (picked) set({ javaPath: picked });
+  };
+
+  const refreshJdk = async () => {
+    try {
+      setJdkState(await api.jdk.status());
+    } catch {
+      setJdkState(null);
+    }
+  };
+
+  // Managed runtimes + install progress from the main process.
+  useEffect(() => {
+    refreshJdk();
+    const offProgress = api.jdk.onProgress((progress) => {
+      setJdkInstall((current) => (current ? { ...current, ...progress } : current));
+    });
+    return offProgress;
+  }, []);
+
+  const handleInstallJdk = async (major) => {
+    setJdkInstall({ major, stage: 'meta', percent: 0, detail: `Looking up Temurin ${major} on Adoptium` });
+    try {
+      const result = await api.jdk.install(major);
+      if (!result || result.ok === false) {
+        throw new Error((result && result.error) || 'Download failed.');
+      }
+      pushToast('success', 'Java installed', `Temurin ${result.runtime.version} is ready.`);
+    } catch (err) {
+      pushToast('error', 'Could not install Java', err.message);
+    } finally {
+      setJdkInstall(null);
+      refreshJdk();
+    }
   };
 
   const ramGB = (form.ramMB / 1024).toFixed(1).replace(/\.0$/, '');
@@ -98,9 +133,58 @@ export default function SettingsView({ settings, onSaved, pushToast }) {
               onChange={(event) => set({ javaArgs: event.target.value })}
             />
           </label>
+          <div className="jdk-box">
+            <span className="field-label">Managed runtimes (Adoptium Temurin)</span>
+            <div className="jdk-runtime-list">
+              {jdkState && jdkState.managed.length > 0 ? (
+                jdkState.managed.map((runtime) => (
+                  <span key={runtime.major} className="jdk-chip">
+                    <Icon name="check" size={11} />
+                    Java {runtime.major} · {runtime.version}
+                  </span>
+                ))
+              ) : (
+                <span className="jdk-empty">
+                  None yet — grab one below or let the launcher download the right
+                  Java automatically when you hit Play.
+                </span>
+              )}
+            </div>
+            <div className="jdk-actions">
+              {[17, 21].map((major) => (
+                <button
+                  key={major}
+                  type="button"
+                  className="btn btn-small"
+                  disabled={Boolean(jdkInstall)}
+                  onClick={() => handleInstallJdk(major)}
+                >
+                  <Icon name="download" size={13} />
+                  Install Java {major}
+                </button>
+              ))}
+            </div>
+            {jdkInstall && (
+              <div className="install-progress">
+                <div className="progress">
+                  <div className="progress-fill" style={{ width: `${jdkInstall.percent}%` }} />
+                </div>
+                <span className="progress-meta-text">{jdkInstall.detail}</span>
+              </div>
+            )}
+          </div>
+          <label className="checkbox-row">
+            <input
+              type="checkbox"
+              checked={form.autoInstallJdk !== false}
+              onChange={(event) => set({ autoInstallJdk: event.target.checked })}
+            />
+            <span>Download Java automatically when none is found (Adoptium Temurin)</span>
+          </label>
           <p className="hint">
-            Minecraft 1.18+ needs Java 17 and 1.20.5+ needs Java 21. Void Launcher checks this
-            before starting the game.
+            Minecraft 1.18+ needs Java 17 and 1.20.5+ needs Java 21. Downloaded runtimes
+            live in the launcher data folder — point the field above at your own JDK instead
+            if you prefer.
           </p>
         </section>
 
