@@ -13,7 +13,8 @@ function createMock() {
     launcherProgress: new Set(),
     launcherLog: new Set(),
     launcherStatus: new Set(),
-    modrinthProgress: new Set()
+    modrinthProgress: new Set(),
+    jdkProgress: new Set()
   };
   const emit = (key, payload) => listeners[key].forEach((callback) => callback(payload));
   const delay = (ms) => new Promise((resolve) => setTimeout(resolve, ms));
@@ -116,8 +117,20 @@ function createMock() {
   let runningInstance = null;
   let launchTimers = [];
 
+  // Managed JDK state (browser preview pretends Temurin 21 is installed).
+  let jdkBusy = false;
+  let jdkManaged = [
+    {
+      major: 21,
+      version: '21.0.13.1+2-LTS',
+      releaseName: 'jdk-21.0.13.1+2',
+      javaPath: '/opt/temurin-21/bin/java',
+      installedAt: new Date(now - 3 * 86400000).toISOString()
+    }
+  ];
+
   return {
-    version: '1.0.4 (browser preview)',
+    version: '1.0.5 (browser preview)',
     platform: null,
     window: { minimize() {}, maximize() {}, close() {} },
 
@@ -434,6 +447,55 @@ function createMock() {
       },
       async pickJava() {
         return null;
+      }
+    },
+
+    jdk: {
+      async status() {
+        return {
+          busy: jdkBusy,
+          progress: { stage: 'idle', percent: 0, detail: '' },
+          managed: jdkManaged.map((entry) => ({ ...entry })),
+          supportedMajors: [8, 16, 17, 21, 25],
+          platform: null
+        };
+      },
+
+      async install(major) {
+        const target = Number(major) || 21;
+        if (jdkBusy) throw new Error('A JDK download is already in progress.');
+        jdkBusy = true;
+        const version = `${target}.0.13.1+2-LTS`;
+        const steps = [
+          ['meta', 0, `Looking up Temurin ${target} on Adoptium`],
+          ['download', 18, `Downloading Temurin ${version} — 18%`],
+          ['download', 54, `Downloading Temurin ${version} — 54%`],
+          ['download', 92, `Downloading Temurin ${version} — 92%`],
+          ['extract', 97, 'Extracting the JDK archive'],
+          ['done', 100, `Temurin ${version} is ready`]
+        ];
+        try {
+          for (const [stage, percent, detail] of steps) {
+            emit('jdkProgress', { stage, percent, detail });
+            await delay(650);
+          }
+          const runtime = {
+            major: target,
+            version,
+            releaseName: `jdk-${version}`,
+            javaPath: `/opt/temurin-${target}/bin/java`,
+            installedAt: new Date().toISOString()
+          };
+          jdkManaged = [...jdkManaged.filter((entry) => entry.major !== target), runtime];
+          return { ok: true, runtime };
+        } finally {
+          jdkBusy = false;
+        }
+      },
+
+      onProgress(callback) {
+        listeners.jdkProgress.add(callback);
+        return () => listeners.jdkProgress.delete(callback);
       }
     },
 
