@@ -2,6 +2,14 @@ appId: com.minhproacc.voidlauncher
 productName: Void Launcher
 copyright: Copyright (c) 2025 Minhlords
 
+# Where published installers come from / where auto-updates are pulled from.
+# electron-builder embeds this into app-update.yml inside the packaged app,
+# which electron-updater reads at runtime to find GitHub Releases.
+publish:
+  provider: github
+  owner: minhproacc-ship-it
+  repo: void-launcher
+
 directories:
   output: release
   # electron-builder picks up resources/icon.png as the application icon for

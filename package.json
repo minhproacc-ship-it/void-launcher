@@ -1,7 +1,7 @@
 {
   "name": "void-launcher",
   "productName": "Void Launcher",
-  "version": "1.0.3",
+  "version": "1.0.4",
   "description": "A sleek, modern Minecraft launcher with offline accounts, instance management and one-click Modrinth mod & modpack installs.",
   "author": {
     "name": "Minhlords",
@@ -31,7 +31,8 @@
     "dist:mac": "npm run build && electron-builder --mac"
   },
   "dependencies": {
-    "adm-zip": "^0.5.16"
+    "adm-zip": "^0.5.16",
+    "electron-updater": "^6.8.11"
   },
   "devDependencies": {
     "@vitejs/plugin-react": "^4.3.4",

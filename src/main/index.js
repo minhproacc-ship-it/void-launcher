@@ -5,6 +5,7 @@ const fs = require('fs');
 const path = require('path');
 
 const { registerIpc } = require('./ipc');
+const updater = require('./services/updater');
 
 app.setName('Void Launcher');
 
@@ -80,6 +81,10 @@ if (!hasSingleLock) {
   app.whenReady().then(() => {
     registerIpc(getMainWindow);
     createWindow();
+
+    // Self-update from GitHub Releases. Only packaged builds ship the
+    // app-update.yml that electron-updater needs, so dev mode stays quiet.
+    if (app.isPackaged) updater.start();
 
     app.on('activate', () => {
       if (BrowserWindow.getAllWindows().length === 0) createWindow();

@@ -9,6 +9,7 @@ const modrinth = require('./services/modrinth');
 const mojang = require('./services/mojang');
 const fabric = require('./services/fabric');
 const launcher = require('./services/launcher');
+const updater = require('./services/updater');
 
 /**
  * Registers every IPC channel. `getWindow()` resolves to the BrowserWindow
@@ -92,6 +93,12 @@ function registerIpc(getWindow) {
   });
   ipcMain.handle('launcher:kill', () => launcher.kill());
   ipcMain.handle('launcher:status', () => launcher.status());
+
+  // --------------------------------------------------------------- updater
+  updater.bind(getWindow);
+  ipcMain.handle('update:check', () => updater.check());
+  ipcMain.handle('update:install', () => updater.quitAndInstall());
+  ipcMain.handle('update:status', () => updater.getStatus());
 
   // ------------------------------------------------------------------- util
   ipcMain.handle('util:openExternal', (_e, url) => {
