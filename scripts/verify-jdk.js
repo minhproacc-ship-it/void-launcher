@@ -1,7 +1,7 @@
 'use strict';
 
 /**
- * Tests for the automatic JDK install feature (v1.0.5).
+ * Tests for the automatic JDK install feature (v1.0.6).
  *
  * Feature: users never download Java from adoptium.net by hand —
  *   - Settings > Java lists managed Temurin runtimes and has
@@ -142,13 +142,13 @@ async function main() {
   console.log('\n[1] service + wiring');
 
   const pkg = JSON.parse(read('package.json'));
-  check('package.json version is 1.0.5', pkg.version === '1.0.5', `got ${pkg.version}`);
+  check('package.json version is 1.0.6', pkg.version === '1.0.6', `got ${pkg.version}`);
   check(
-    'all renderer/main version strings bumped to 1.0.5',
-    read('src/main/services/launcher.js').includes("'1.0.5'") &&
-      read('src/main/preload.js').includes("'1.0.5'") &&
-      read('src/main/services/download.js').includes('VoidLauncher/1.0.5') &&
-      read('src/renderer/lib/api.js').includes("'1.0.5 (browser preview)'")
+    'all renderer/main version strings bumped to 1.0.6',
+    read('src/main/services/launcher.js').includes("'1.0.6'") &&
+      read('src/main/preload.js').includes("'1.0.6'") &&
+      read('src/main/services/download.js').includes('VoidLauncher/1.0.6') &&
+      read('src/renderer/lib/api.js').includes("'1.0.6 (browser preview)'")
   );
 
   const pathsJs = read('src/main/services/paths.js');
