@@ -10,6 +10,7 @@ const mojang = require('./services/mojang');
 const fabric = require('./services/fabric');
 const launcher = require('./services/launcher');
 const updater = require('./services/updater');
+const jdk = require('./services/jdk');
 
 /**
  * Registers every IPC channel. `getWindow()` resolves to the BrowserWindow
@@ -93,6 +94,19 @@ function registerIpc(getWindow) {
   });
   ipcMain.handle('launcher:kill', () => launcher.kill());
   ipcMain.handle('launcher:status', () => launcher.status());
+
+  // ------------------------------------------------------------------- jdk
+  ipcMain.handle('jdk:status', () => jdk.status());
+  ipcMain.handle('jdk:install', async (_e, major) => {
+    try {
+      const runtime = await jdk.install(Number(major), {
+        onProgress: (progress) => emit('jdk:progress', progress)
+      });
+      return { ok: true, runtime };
+    } catch (err) {
+      return { ok: false, error: err.message };
+    }
+  });
 
   // --------------------------------------------------------------- updater
   updater.bind(getWindow);

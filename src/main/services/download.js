@@ -11,7 +11,7 @@ const { pipeline: pipelineAsync } = require('stream/promises');
 const { Readable, Transform } = require('stream');
 
 const USER_AGENT =
-  'VoidLauncher/1.0.4 (github.com/minhproacc-ship-it/void-launcher)';
+  'VoidLauncher/1.0.5 (github.com/minhproacc-ship-it/void-launcher)';
 
 async function fetchJson(url, options = {}) {
   const res = await fetch(url, {
@@ -30,12 +30,20 @@ async function sha1File(file) {
   return hash.digest('hex');
 }
 
-/** True when the file exists and matches the expected size / sha1. */
-async function fileMatches(file, { sha1, size } = {}) {
+/** Adoptium ships SHA-256 checksums — Mojang/Fabric use SHA-1. */
+async function sha256File(file) {
+  const hash = crypto.createHash('sha256');
+  await pipelineAsync(fs.createReadStream(file), hash);
+  return hash.digest('hex');
+}
+
+/** True when the file exists and matches the expected size / checksum. */
+async function fileMatches(file, { sha1, sha256, size } = {}) {
   try {
     const stat = await fs.promises.stat(file);
     if (size && stat.size !== size) return false;
     if (sha1 && (await sha1File(file)) !== sha1) return false;
+    if (sha256 && (await sha256File(file)) !== sha256) return false;
     return true;
   } catch {
     return false;
@@ -60,11 +68,12 @@ class HashCounter extends Transform {
 }
 
 /**
- * Streams `url` to `dest`, verifying sha1 when provided.
- * Returns { skipped, bytes }. Existing valid files are skipped entirely.
+ * Streams `url` to `dest`, verifying sha1 (Mojang) or sha256 (Adoptium)
+ * when provided. Returns { skipped, bytes }. Existing valid files are
+ * skipped entirely.
  */
-async function downloadFile(url, dest, { sha1, size, onBytes } = {}) {
-  if (await fileMatches(dest, { sha1, size })) {
+async function downloadFile(url, dest, { sha1, sha256, size, onBytes } = {}) {
+  if (await fileMatches(dest, { sha1, sha256, size })) {
     return { skipped: true, bytes: size || 0 };
   }
 
@@ -76,18 +85,19 @@ async function downloadFile(url, dest, { sha1, size, onBytes } = {}) {
   }
 
   const total = size || Number(res.headers.get('content-length')) || 0;
-  const hash = crypto.createHash('sha1');
+  const expected = sha1 || sha256;
+  const hash = crypto.createHash(sha256 ? 'sha256' : 'sha1');
   const counter = new HashCounter(hash, (bytes) => onBytes && onBytes(bytes, total));
   const tmp = `${dest}.part`;
 
   await pipelineAsync(Readable.fromWeb(res.body), counter, fs.createWriteStream(tmp));
 
-  if (sha1) {
+  if (expected) {
     const digest = hash.digest('hex');
-    if (digest !== sha1) {
+    if (digest !== expected) {
       await fs.promises.rm(tmp, { force: true });
       throw new Error(
-        `Checksum mismatch for ${path.basename(dest)} (expected ${sha1}, got ${digest})`
+        `Checksum mismatch for ${path.basename(dest)} (expected ${expected}, got ${digest})`
       );
     }
   }
@@ -181,4 +191,4 @@ async function downloadBatch(tasks, { concurrency = 8, retries = 3, onProgress }
   return { files: doneFiles, bytes: doneBytes };
 }
 
-module.exports = { fetchJson, downloadFile, downloadBatch, fileMatches, sha1File, USER_AGENT };
+module.exports = { fetchJson, downloadFile, downloadBatch, fileMatches, sha1File, sha256File, USER_AGENT };
