@@ -14,7 +14,8 @@ function createMock() {
     launcherLog: new Set(),
     launcherStatus: new Set(),
     modrinthProgress: new Set(),
-    jdkProgress: new Set()
+    jdkProgress: new Set(),
+    updateStatus: new Set()
   };
   const emit = (key, payload) => listeners[key].forEach((callback) => callback(payload));
   const delay = (ms) => new Promise((resolve) => setTimeout(resolve, ms));
@@ -129,8 +130,25 @@ function createMock() {
     }
   ];
 
+  // Self-update state: the browser preview pretends v1.0.8 just shipped so
+  // the update notification card can be developed and screenshotted.
+  let updateState = {
+    status: 'available',
+    version: '1.0.8',
+    notes: {
+      added: [
+        'Update notification: a changelog card with Update now and Remind me later',
+        'Instance sorting on the home screen'
+      ],
+      changed: ['Downloads only start after you pick Update now (no more silent updates)'],
+      fixed: ['Modpack installs failing on fresh profiles', 'Titlebar drag overlapping the account button'],
+      removed: ['Legacy log4j workaround for Minecraft 1.12'],
+      other: []
+    }
+  };
+
   return {
-    version: '1.0.6 (browser preview)',
+    version: '1.0.7 (browser preview)',
     platform: null,
     window: { minimize() {}, maximize() {}, close() {} },
 
@@ -500,17 +518,37 @@ function createMock() {
     },
 
     updates: {
-      // The browser preview has no Electron underneath, so it is always
-      // up to date and there is nothing to install.
+      // Browser preview: pretend v1.0.8 just shipped so the update card
+      // (Update now / Remind me later) can be previewed without Electron.
       async check() {
-        return null;
+        emit('updateStatus', updateState);
+        return updateState;
+      },
+      async download() {
+        updateState = { status: 'downloading', percent: 0 };
+        emit('updateStatus', updateState);
+        for (const percent of [16, 41, 68, 92]) {
+          await delay(550);
+          updateState = { status: 'downloading', percent };
+          emit('updateStatus', updateState);
+        }
+        await delay(550);
+        updateState = { status: 'ready', version: '1.0.8' };
+        emit('updateStatus', updateState);
+        return { ok: true };
+      },
+      async snooze(version) {
+        updateState = { status: 'snoozed', version: version || '1.0.8' };
+        emit('updateStatus', updateState);
+        return { ok: true };
       },
       async install() {},
       async status() {
-        return null;
+        return updateState;
       },
-      onStatus() {
-        return () => {};
+      onStatus(callback) {
+        listeners.updateStatus.add(callback);
+        return () => listeners.updateStatus.delete(callback);
       }
     }
   };
