@@ -1,0 +1,190 @@
+/* Update notification card (bottom-right, shown when a new version is out).
+   Kept in its own file like update-bar.css so the design-system stylesheet
+   stays untouched. Colors: added = success, changed = accent, fixed = warn,
+   removed = danger. */
+
+.update-note {
+  position: fixed;
+  right: 18px;
+  bottom: 18px;
+  z-index: 98; /* under the update bar / toasts */
+  display: flex;
+  flex-direction: column;
+  width: 360px;
+  max-width: calc(100vw - 36px);
+  max-height: min(58vh, 470px);
+  padding: 0;
+  background: var(--panel);
+  border: 1px solid var(--border-strong);
+  border-radius: var(--radius-md);
+  box-shadow: var(--shadow-panel);
+  animation: update-note-in 0.22s ease;
+}
+
+@keyframes update-note-in {
+  from {
+    opacity: 0;
+    transform: translateY(10px);
+  }
+  to {
+    opacity: 1;
+    transform: none;
+  }
+}
+
+.update-note-head {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 13px 14px 10px;
+}
+
+.update-note-icon {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 32px;
+  height: 32px;
+  flex: none;
+  border-radius: var(--radius-sm);
+  background: var(--accent-soft);
+  color: var(--accent-2);
+}
+
+.update-note-head-text {
+  display: flex;
+  flex-direction: column;
+  gap: 1px;
+  min-width: 0;
+}
+
+.update-note-title {
+  font-weight: 700;
+  font-size: 13.5px;
+}
+
+.update-note-sub {
+  font-size: 11.5px;
+  color: var(--text-dim);
+}
+
+.update-note-retry {
+  margin: 0 14px 8px;
+  padding: 7px 10px;
+  border-radius: var(--radius-sm);
+  background: rgba(255, 84, 112, 0.12);
+  color: var(--danger);
+  font-size: 11.5px;
+  line-height: 1.4;
+}
+
+.update-note-changes {
+  flex: 1;
+  min-height: 0;
+  overflow-y: auto;
+  padding: 0 14px 4px;
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
+.update-note-group {
+  display: flex;
+  flex-direction: column;
+  gap: 5px;
+}
+
+.update-note-label {
+  display: flex;
+  align-items: center;
+  gap: 5px;
+  font-size: 10.5px;
+  font-weight: 700;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+}
+
+.update-note-list {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
+}
+
+.update-note-list li {
+  position: relative;
+  padding-left: 12px;
+  font-size: 12px;
+  line-height: 1.45;
+  color: var(--text);
+}
+
+.update-note-list li::before {
+  content: '';
+  position: absolute;
+  left: 0;
+  top: 6.5px;
+  width: 5px;
+  height: 5px;
+  border-radius: 2px;
+  background: var(--text-faint);
+}
+
+.update-note-added .update-note-label {
+  color: var(--success);
+}
+
+.update-note-added .update-note-list li::before {
+  background: var(--success);
+}
+
+.update-note-changed .update-note-label {
+  color: var(--accent-2);
+}
+
+.update-note-changed .update-note-list li::before {
+  background: var(--accent-2);
+}
+
+.update-note-fixed .update-note-label {
+  color: var(--warn);
+}
+
+.update-note-fixed .update-note-list li::before {
+  background: var(--warn);
+}
+
+.update-note-removed .update-note-label {
+  color: var(--danger);
+}
+
+.update-note-removed .update-note-list li::before {
+  background: var(--danger);
+}
+
+.update-note-other .update-note-label {
+  color: var(--text-dim);
+}
+
+.update-note-empty {
+  font-size: 12px;
+  color: var(--text-dim);
+}
+
+.update-note-actions {
+  display: flex;
+  gap: 8px;
+  padding: 12px 14px 0;
+}
+
+.update-note-actions .btn {
+  flex: 1;
+}
+
+.update-note-foot {
+  padding: 8px 14px 12px;
+  font-size: 10.5px;
+  color: var(--text-faint);
+}

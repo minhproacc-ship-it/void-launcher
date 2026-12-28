@@ -10,6 +10,7 @@ import AccountsView from './components/AccountsView.jsx';
 import CreateInstanceModal from './components/CreateInstanceModal.jsx';
 import LaunchOverlay from './components/LaunchOverlay.jsx';
 import UpdateBar from './components/UpdateBar.jsx';
+import UpdateNotification from './components/UpdateNotification.jsx';
 import { ToastStack, useToasts } from './components/Toast.jsx';
 
 const MAX_LOG_LINES = 600;
@@ -147,6 +148,26 @@ export default function App() {
       pushToast('error', 'Update failed', err.message);
     }
   }, [pushToast]);
+
+  const handleDownloadUpdate = useCallback(async () => {
+    try {
+      const result = await api.updates.download();
+      if (result && result.ok === false) {
+        pushToast('error', 'Update failed', result.error);
+      }
+    } catch (err) {
+      pushToast('error', 'Update failed', err.message);
+    }
+  }, [pushToast]);
+
+  const handleSnoozeUpdate = useCallback(async () => {
+    try {
+      await api.updates.snooze(update && update.version);
+      pushToast('info', 'Update postponed', "We'll remind you later.");
+    } catch (err) {
+      pushToast('error', 'Could not postpone update', err.message);
+    }
+  }, [pushToast, update]);
 
   // ------------------------------------------------------------- actions
   const selected = instances.find((instance) => instance.id === selectedId) || null;
@@ -300,6 +321,11 @@ export default function App() {
         />
       )}
 
+      <UpdateNotification
+        state={update}
+        onUpdate={handleDownloadUpdate}
+        onSnooze={handleSnoozeUpdate}
+      />
       <UpdateBar state={update} onInstall={handleInstallUpdate} />
       <ToastStack toasts={toasts} />
     </div>
