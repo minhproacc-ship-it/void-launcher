@@ -103,9 +103,9 @@ node scripts/test-services.js     # launch core, live APIs
 node scripts/verify-jdk.js        # automatic JDK installs (Adoptium)
 node scripts/verify-updater.js    # installer + self-update wiring
 node scripts/verify-update-notify.js # update card: changelog + remind later
-node scripts/verify-icon.js       # app icon packaging
-node scripts/verify-launch-fix.js # JVM heap arguments
-node scripts/verify-fixes.js      # download pipeline
+node scripts/verify-icon.js        # app icon packaging
+node scripts/verify-launch-fix.js  # JVM heap arguments
+node scripts/verify-fixes.js       # download pipeline
 ```
 
 ## Project structure
