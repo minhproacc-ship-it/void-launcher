@@ -2,7 +2,7 @@
 
 const { contextBridge, ipcRenderer } = require('electron');
 
-const LAUNCHER_VERSION = '1.0.7';
+const LAUNCHER_VERSION = '1.0.8';
 
 const invoke = (channel, ...args) => ipcRenderer.invoke(channel, ...args);
 

@@ -148,7 +148,7 @@ function createMock() {
   };
 
   return {
-    version: '1.0.7 (browser preview)',
+    version: '1.0.8 (browser preview)',
     platform: null,
     window: { minimize() {}, maximize() {}, close() {} },
 
@@ -162,7 +162,7 @@ function createMock() {
       async create(name) {
         const trimmed = String(name || '').trim();
         if (!/^[A-Za-z0-9_]{3,16}$/.test(trimmed)) {
-          throw new Error('Username must be 3-16 characters: letters, numbers and underscores only.');
+          throw new Error('Username must be 3-16 characters: letters, numbers, and underscores only.');
         }
         if (state.accounts.some((a) => a.name.toLowerCase() === trimmed.toLowerCase())) {
           throw new Error('An account with this username already exists.');
