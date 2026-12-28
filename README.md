@@ -122,16 +122,16 @@ void-launcher/
 │   │   ├── preload.js            # contextBridge IPC surface (window.void)
 │   │   ├── ipc.js                # channel registration
 │   │   └── services/
-│       ├── paths.js          # data folder layout
-│       ├── settings.js       # global settings store
-│       ├── accounts.js       # offline accounts + UUID generation
-│       ├── download.js       # streaming downloads, SHA-1, retries
-│       ├── mojang.js         # version manifest, libs, natives, assets
-│       ├── fabric.js         # Fabric/Quilt loader profiles
-│       ├── modrinth.js       # search, mod install, .mrpack install
-│       ├── instances.js      # instance CRUD + mods folder
-│       ├── jdk.js            # managed Temurin runtimes (Adoptium)
-│       └── launcher.js       # Java detection, JVM args, game spawn
+│   │       ├── paths.js          # data folder layout
+│   │       ├── settings.js       # global settings store
+│   │       ├── accounts.js       # offline accounts + UUID generation
+│   │       ├── download.js       # streaming downloads, SHA-1, retries
+│   │       ├── mojang.js         # version manifest, libs, natives, assets
+│   │       ├── fabric.js         # Fabric/Quilt loader profiles
+│   │       ├── modrinth.js       # search, mod install, .mrpack install
+│   │       ├── instances.js      # instance CRUD + mods folder
+│   │       ├── jdk.js            # managed Temurin runtimes (Adoptium)
+│   │       └── launcher.js       # Java detection, JVM args, game spawn
 │   └── renderer/                 # React UI
 │       ├── App.jsx               # views, state, event wiring
 │       ├── lib/api.js            # IPC facade (+ browser mock for dev)
