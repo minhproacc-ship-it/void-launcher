@@ -83,6 +83,8 @@ jobs:
         run: npx electron-builder --win nsis --publish always
 
       # electron-builder drafts GitHub releases by default; make it public.
+      # The notes follow the changelog format the launcher parses for its
+      # update notification card (### Added / Changed / Fixed / Removed).
       - name: Publish the release
         if: steps.gate.outputs.state != 'published'
         shell: bash
@@ -96,8 +98,14 @@ jobs:
             --notes "Windows installer (NSIS, per-user, no admin needed).
 
           - Download \`VoidLauncher-Setup-$VERSION.exe\`, run it, done.
-          - The launcher auto-updates from this releases page — future versions install themselves in the background.
-          - Windows SmartScreen may warn because the app is unsigned: choose *More info* → *Run anyway*."
+          - The launcher auto-updates from this releases page — new versions show a changelog card before installing.
+          - Windows SmartScreen may warn because the app is unsigned: choose *More info* → *Run anyway*.
+
+          ### Added
+          - Update notification: when a new version is released the launcher now shows what's new (added / changed / fixed / removed) with **Update now** and **Remind me later** buttons.
+
+          ### Changed
+          - Updates are no longer downloaded silently in the background — the download starts only after you choose **Update now**, and it still applies itself when the launcher closes."
           echo "Release published: $(gh release view "$tag" -R "$GITHUB_REPOSITORY" --json url -q .url)"
 
       # Keep the installer downloadable from the workflow run too, as a
