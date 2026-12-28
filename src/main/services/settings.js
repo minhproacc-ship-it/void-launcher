@@ -6,7 +6,10 @@ const { readJson, writeJson } = require('./util');
 const DEFAULTS = {
   // Default memory allocated to the game (MB).
   ramMB: 2048,
-  // Absolute path to a Java executable. Empty = auto-detect.
+  // Absolute path to a Java executable. Empty = automatic: the launcher
+  // detects the Java each instance needs (from the version metadata) and
+  // picks the best-fitting runtime, downloading a managed Temurin JDK from
+  // Adoptium when nothing suitable is installed.
   javaPath: '',
   // Extra JVM arguments, space separated (e.g. "-XX:+UseG1GC -Dfml.ignoreInvalidMinecraftCertificates=true").
   javaArgs: '',

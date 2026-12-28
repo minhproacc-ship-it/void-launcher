@@ -13,7 +13,7 @@ const paths = require('./paths');
 const jdk = require('./jdk');
 
 const LAUNCHER_NAME = 'VoidLauncher';
-const LAUNCHER_VERSION = '1.0.7';
+const LAUNCHER_VERSION = '1.0.8';
 
 // Progress weights per stage (percent of the total progress bar).
 const STAGE_WEIGHTS = {
@@ -132,8 +132,32 @@ function parseJavaVersion(output) {
   return { raw, major: parseInt(raw.split(/[.+\-]/)[0], 10) || 0 };
 }
 
-/** Finds a usable Java runtime, honouring the configured path first. */
-async function findJava(settings) {
+/**
+ * Picks the runtime that fits an instance best. Candidates arrive in priority
+ * order; among the usable ones (major >= required) an exact match wins,
+ * otherwise the OLDEST runtime that still satisfies the requirement — the
+ * closest fit, so a 1.20.5 instance gets Java 21 even when a 25 is installed
+ * too, and a 26.1 instance gets 25 rather than whatever sits first on PATH.
+ */
+function pickJavaFor(candidates, requiredMajor) {
+  const required = Number(requiredMajor) || 0;
+  const usable = candidates.filter((entry) => entry.major >= required);
+  if (!usable.length) return null;
+  const exact = usable.find((entry) => entry.major === required);
+  if (exact) return exact;
+  return usable.reduce((best, entry) => (entry.major < best.major ? entry : best));
+}
+
+/**
+ * Finds a Java runtime for an instance. With `requiredMajor` the selection
+ * fits the instance: the explicitly configured path wins while it is new
+ * enough, otherwise managed Temurin runtimes and system installs compete
+ * for the closest fit (see pickJavaFor). Without it the first working
+ * candidate is returned (legacy behaviour).
+ */
+async function findJava(settings, requiredMajor) {
+  const required = Number(requiredMajor) || 0;
+  const probed = [];
   for (const candidate of javaCandidates(settings)) {
     let result;
     try {
@@ -145,9 +169,17 @@ async function findJava(settings) {
     const output = `${result.stderr || ''}${result.stdout || ''}`;
     const version = parseJavaVersion(output);
     if (!version) continue;
-    return { path: candidate, rawVersion: version.raw, major: version.major, output };
+    const info = { path: candidate, rawVersion: version.raw, major: version.major, output };
+    if (!required) return info;
+    // The user's explicit pick wins as long as it can run the instance; a
+    // too-old one is skipped in favour of the automatic per-instance pick.
+    if (settings.javaPath && candidate === settings.javaPath && info.major >= required) {
+      return info;
+    }
+    if (info.major === required) return info; // exact fit — nothing beats it
+    probed.push(info);
   }
-  return null;
+  return pickJavaFor(probed, required);
 }
 
 function versionTuple(version) {
@@ -166,15 +198,46 @@ function compareTuples(a, b) {
   return 0;
 }
 
-/** Minimum Java major required for a Minecraft version. */
+/**
+ * Minimum Java major required for a Minecraft version.
+ *
+ * Two version schemes are in circulation:
+ *  - Classic `1.x` IDs (1.0 … 1.21.11), mapped by era: 1.20.5+ needs 21,
+ *    1.18+ needs 17, 1.17 needs 16, everything older (alpha/beta included)
+ *    runs on 8.
+ *  - Year-based IDs introduced with the winter 2025 drop (`26.1`,
+ *    `26.4-snapshot-7`, `26.4.1-rc-4`, …): 26.1 and every release after
+ *    it ships on and requires Java 25 (Mojang's java-runtime-epsilon).
+ *
+ * `detectJavaMajor` below reads the requirement straight from the version
+ * JSON when it is available; this table is the fallback.
+ */
 function requiredJavaMajor(mcVersion) {
-  const tuple = versionTuple(mcVersion);
+  const id = String(mcVersion || '').trim();
+  if (/^\d{2}\./.test(id)) return 25; // year-based scheme: 26.1 and later
+  if (!id.startsWith('1.')) return 8; // alpha/beta/classic and unknown IDs
+  const tuple = versionTuple(id);
   if (tuple.length >= 2) {
-    if (compareTuples(tuple, [1, 20, 5]) >= 0) return 21; // 1.20.5+ / 1.21+
+    if (compareTuples(tuple, [1, 20, 5]) >= 0) return 21; // 1.20.5 – 1.21.11
     if (compareTuples(tuple, [1, 18]) >= 0) return 17;
     if (compareTuples(tuple, [1, 17]) >= 0) return 16;
   }
   return 8;
+}
+
+/**
+ * The Java major an instance actually needs, read from the version JSON
+ * itself. Mojang declares `javaVersion.majorVersion` on every modern
+ * version — releases, snapshots and the 26.x line included — which is the
+ * source of truth (it also future-proofs majors beyond 25). The static
+ * table above only fills in for metadata without the field (alpha/beta
+ * versions, offline caches).
+ */
+function detectJavaMajor(vanillaJson, mcVersion) {
+  const declared = vanillaJson && vanillaJson.javaVersion;
+  const major = Number(declared && declared.majorVersion);
+  if (Number.isInteger(major) && major >= 8 && major <= 64) return major;
+  return requiredJavaMajor(mcVersion);
 }
 
 // -------------------------------------------------------------- args ------
@@ -412,11 +475,15 @@ async function launch(instanceId, { onProgress, onLog, onStatus } = {}) {
   }
   progress('assets', 1, 'Assets ready');
 
-  // 6. Java. Missing or outdated runtimes are fixed automatically by
-  // downloading a managed Temurin JDK from Adoptium (opt-out in Settings).
-  progress('java', 0, 'Locating Java');
-  const requiredMajor = requiredJavaMajor(instance.version);
-  let java = await findJava(settings);
+  // 6. Java. The version JSON declares the runtime each version needs
+  // (javaVersion.majorVersion — snapshots and the 26.x line included), so
+  // the launcher picks the runtime that fits THIS instance: the exact major
+  // first, then the closest one that is new enough. Missing runtimes are
+  // fixed automatically by downloading a managed Temurin JDK from Adoptium
+  // (opt-out in Settings).
+  const requiredMajor = detectJavaMajor(vanillaJson, instance.version);
+  progress('java', 0, `Locating Java ${requiredMajor} for ${instance.version}`);
+  let java = await findJava(settings, requiredMajor);
   const usable = java && java.major >= requiredMajor;
   if (!usable && settings.autoInstallJdk === false) {
     throw new Error(
@@ -480,7 +547,7 @@ async function launch(instanceId, { onProgress, onLog, onStatus } = {}) {
   const pushLog = (line) => onLog({ instanceId, line });
   pushLog(`[Void] Starting ${instance.name} (${instance.version}, ${instance.loader})`);
   pushLog(`[Void] Account: ${account.name} (offline)`);
-  pushLog(`[Void] Java: ${java.path} (${java.rawVersion})`);
+  pushLog(`[Void] Java: ${java.path} (major ${java.major}, required ${requiredMajor})`);
   pushLog(`[Void] Heap: ${ramMB} MB`);
 
   const stdoutSplitter = makeLineSplitter(pushLog);
@@ -514,7 +581,9 @@ module.exports = {
   kill,
   status,
   findJava,
+  pickJavaFor,
   requiredJavaMajor,
+  detectJavaMajor,
   buildArgv,
   LAUNCHER_VERSION
 };
