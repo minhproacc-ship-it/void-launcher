@@ -111,6 +111,8 @@ function registerIpc(getWindow) {
   // --------------------------------------------------------------- updater
   updater.bind(getWindow);
   ipcMain.handle('update:check', () => updater.check());
+  ipcMain.handle('update:download', () => updater.download());
+  ipcMain.handle('update:snooze', (_e, version) => updater.snooze(version));
   ipcMain.handle('update:install', () => updater.quitAndInstall());
   ipcMain.handle('update:status', () => updater.getStatus());
 

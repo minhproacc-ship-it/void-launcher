@@ -17,7 +17,11 @@ const DEFAULTS = {
   width: 854,
   height: 480,
   // Keep the console overlay open after the game starts.
-  keepConsoleOpen: true
+  keepConsoleOpen: true,
+  // Internal — set by the updater when the user picks "Remind me later":
+  // { version: '1.2.3', at: <ms epoch> }. While it matches the latest
+  // release and is younger than 24 h the update card stays hidden.
+  updateSnooze: null
 };
 
 let cache = null;
@@ -40,6 +44,19 @@ async function set(patch) {
   next.javaArgs = String(next.javaArgs || '').trim();
   next.autoInstallJdk = next.autoInstallJdk !== false;
   next.keepConsoleOpen = next.keepConsoleOpen !== false;
+
+  // The snooze is internal state (never shown in Settings), but it rides
+  // along in the settings object so it survives restarts.
+  if (patch.updateSnooze === undefined) {
+    next.updateSnooze = current.updateSnooze ?? null;
+  } else if (patch.updateSnooze && typeof patch.updateSnooze === 'object') {
+    next.updateSnooze = {
+      version: String(patch.updateSnooze.version || '').trim(),
+      at: Number(patch.updateSnooze.at) || Date.now()
+    };
+  } else {
+    next.updateSnooze = null;
+  }
 
   await writeJson(paths.settingsFile, next);
   cache = next;
