@@ -314,13 +314,13 @@ check(
 );
 
 const pkg = JSON.parse(read('package.json'));
-check('package.json version is 1.0.7', pkg.version === '1.0.7', `got ${pkg.version}`);
+check('package.json version is 1.0.8', pkg.version === '1.0.8', `got ${pkg.version}`);
 check(
-  'all version strings bumped to 1.0.7',
-  read('src/main/services/launcher.js').includes("'1.0.7'") &&
-    read('src/main/preload.js').includes("'1.0.7'") &&
-    read('src/main/services/download.js').includes('VoidLauncher/1.0.7') &&
-    read('src/renderer/lib/api.js').includes("'1.0.7 (browser preview)'")
+  'all version strings bumped to 1.0.8',
+  read('src/main/services/launcher.js').includes("'1.0.8'") &&
+    read('src/main/preload.js').includes("'1.0.8'") &&
+    read('src/main/services/download.js').includes('VoidLauncher/1.0.8') &&
+    read('src/renderer/lib/api.js').includes("'1.0.8 (browser preview)'")
 );
 
 // --- summary -------------------------------------------------------------------

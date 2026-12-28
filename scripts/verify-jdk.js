@@ -142,13 +142,13 @@ async function main() {
   console.log('\n[1] service + wiring');
 
   const pkg = JSON.parse(read('package.json'));
-  check('package.json version is 1.0.7', pkg.version === '1.0.7', `got ${pkg.version}`);
+  check('package.json version is 1.0.8', pkg.version === '1.0.8', `got ${pkg.version}`);
   check(
-    'all renderer/main version strings bumped to 1.0.7',
-    read('src/main/services/launcher.js').includes("'1.0.7'") &&
-      read('src/main/preload.js').includes("'1.0.7'") &&
-      read('src/main/services/download.js').includes('VoidLauncher/1.0.7') &&
-      read('src/renderer/lib/api.js').includes("'1.0.7 (browser preview)'")
+    'all renderer/main version strings bumped to 1.0.8',
+    read('src/main/services/launcher.js').includes("'1.0.8'") &&
+      read('src/main/preload.js').includes("'1.0.8'") &&
+      read('src/main/services/download.js').includes('VoidLauncher/1.0.8') &&
+      read('src/renderer/lib/api.js').includes("'1.0.8 (browser preview)'")
   );
 
   const pathsJs = read('src/main/services/paths.js');
@@ -195,7 +195,7 @@ async function main() {
     /image_type=jdk/.test(jdkJs)
   );
   check(
-    'jdk.js manages the Java majors Minecraft needs (8/16/17/21)',
+    'jdk.js manages the Java majors Minecraft needs (8/16/17/21/25)',
     /SUPPORTED_MAJORS = \[8, 16, 17, 21, 25\]/.test(jdkJs)
   );
   check(
@@ -281,8 +281,8 @@ async function main() {
 
   const settingsViewJsx = read('src/renderer/components/SettingsView.jsx');
   check(
-    'SettingsView renders Install Java 17 / 21 buttons',
-    /Install Java \{major\}/.test(settingsViewJsx) && /\[17,\s*21\]/.test(settingsViewJsx)
+    'SettingsView renders Install Java 17 / 21 / 25 buttons',
+    /Install Java \{major\}/.test(settingsViewJsx) && /\[17,\s*21,\s*25\]/.test(settingsViewJsx)
   );
   check(
     'SettingsView shows managed runtimes as chips',
