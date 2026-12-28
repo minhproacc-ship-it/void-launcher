@@ -8,8 +8,9 @@
  *   - electron-builder publishes to GitHub (publish config in electron-builder.yml,
  *     embedded as app-update.yml inside the packaged app).
  *   - src/main/services/updater.js wraps electron-updater: checks on start,
- *     re-checks every 4 h, downloads in the background, installs on quit or on
- *     user demand ("Restart now").
+ *     re-checks every 4 h, and since v1.0.7 waits for the user's choice —
+ *     the update card shows the changelog with Update now / Remind me later
+ *     before anything downloads; installs on quit or on demand (Restart now).
  *   - The renderer shows a persistent update banner while downloading / ready.
  *   - A GitHub Actions workflow builds the installer on windows runners and
  *     publishes the release (exe + latest.yml + blockmap).
@@ -88,8 +89,8 @@ check(
   /require\('electron-updater'\)/.test(updaterJs)
 );
 check(
-  'updater.js enables auto-download',
-  /autoUpdater\.autoDownload\s*=\s*true/.test(updaterJs)
+  'updater.js keeps downloads opt-in (the update card decides)',
+  /autoUpdater\.autoDownload\s*=\s*false/.test(updaterJs)
 );
 check(
   'updater.js installs the update on quit',
@@ -110,6 +111,14 @@ check(
 check(
   'updater.js re-checks on an interval',
   /setInterval\(check/.test(updaterJs)
+);
+check(
+  'updater.js implements the Update now / Remind me later flow (v1.0.7)',
+  /async function download\(\)/.test(updaterJs) && /async function snooze\(/.test(updaterJs)
+);
+check(
+  'updater.js parses release notes for the changelog card',
+  /require\('\.\/update-info'\)/.test(updaterJs)
 );
 
 const indexJs = read('src/main/index.js');
@@ -155,7 +164,7 @@ check(
 const apiJs = read('src/renderer/lib/api.js');
 check(
   'api.js mock provides the updates namespace (browser preview)',
-  /updates:\s*\{/.test(apiJs) && /async check\(\)/.test(apiJs) && /onStatus\(\)/.test(apiJs)
+  /updates:\s*\{/.test(apiJs) && /async check\(\)/.test(apiJs) && /onStatus\(/.test(apiJs)
 );
 
 const appJsx = read('src/renderer/App.jsx');
