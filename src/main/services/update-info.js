@@ -55,7 +55,7 @@ function stripMarkdown(line) {
 function classifyHeading(rawHeading) {
   const label = String(rawHeading)
     .toLowerCase()
-    .replace(/[:\-\u2013\u2014]\s*$/, '')
+    .replace(/[:\-–—]\s*$/, '')
     .replace(/[:.]+$/, '')
     .trim();
   for (const [canonical, aliases] of Object.entries(SECTION_ALIASES)) {
@@ -88,7 +88,7 @@ function parseReleaseNotes(notes) {
     }
     if (!current) continue;
 
-    const item = line.match(/^\s*(?:[-*\u2022]|\d+[.)])\s+(.+)$/);
+    const item = line.match(/^\s*(?:[-*•]|\d+[.)])\s+(.+)$/);
     if (!item) continue;
 
     const clean = stripMarkdown(item[1]);
@@ -96,7 +96,7 @@ function parseReleaseNotes(notes) {
 
     const bucket = sections[current];
     if (bucket.length < MAX_ITEMS_PER_SECTION) {
-      bucket.push(clean.length > MAX_ITEM_LENGTH ? `${clean.slice(0, MAX_ITEM_LENGTH - 1)}\u2026` : clean);
+      bucket.push(clean.length > MAX_ITEM_LENGTH ? `${clean.slice(0, MAX_ITEM_LENGTH - 1)}…` : clean);
     }
   }
 
