@@ -9,7 +9,7 @@
  *   - reads the requirement straight from the version JSON
  *     (`javaVersion.majorVersion` — Mojang's java-runtime-epsilon declares 25
  *     for the 26.x line), falling back to a static table for alpha/beta IDs;
- *   - picks the runtime that fits THE instance: exact major first, then the
+ *   - picks the runtime that fits THE INSTANCE: exact major first, then the
  *     oldest runtime that is still new enough (so a 1.20.5 instance gets
  *     Java 21 even when a 25 is installed, and a 26.1 instance never starts
  *     on Java 21);
@@ -80,7 +80,7 @@ async function main() {
   );
   check(
     'launcher.js maps year-based IDs (26.1+) onto Java 25',
-    /\/\^\\d\{2\}\\\.\/.test(launcherJs) &&
+    /\/\^\\d\{2\}\\\.\/\.test\(id\)/.test(launcherJs) &&
       /return 25; \/\/ year-based scheme/.test(launcherJs)
   );
   check(
