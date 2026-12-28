@@ -45,9 +45,12 @@ click *More info* → *Run anyway*.
   folders, plus per-instance RAM and JVM args.
 - **Shared cache** — assets and libraries are downloaded once and reused by
   every instance.
-- **Auto-update** — packaged builds check GitHub Releases in the background,
-  download the next version silently and apply it on restart (or on the
-  *Restart now* button in the update banner).
+- **Update notification with changelog** — packaged builds check GitHub
+  Releases in the background; when a new version ships, the launcher shows
+  what's new (added / changed / fixed / removed, straight from the release
+  notes) and lets you pick **Update now** or **Remind me later** (quiet for
+  24 h). Downloaded updates apply themselves when the launcher closes, or
+  right away via the *Restart now* button in the update banner.
 
 ## Getting started
 
@@ -99,9 +102,10 @@ own regression suite:
 node scripts/test-services.js     # launch core, live APIs
 node scripts/verify-jdk.js        # automatic JDK installs (Adoptium)
 node scripts/verify-updater.js    # installer + self-update wiring
-node scripts/verify-icon.js        # app icon packaging
-node scripts/verify-launch-fix.js  # JVM heap arguments
-node scripts/verify-fixes.js       # download pipeline
+node scripts/verify-update-notify.js # update card: changelog + remind later
+node scripts/verify-icon.js       # app icon packaging
+node scripts/verify-launch-fix.js # JVM heap arguments
+node scripts/verify-fixes.js      # download pipeline
 ```
 
 ## Project structure
