@@ -113,7 +113,7 @@ export default function SettingsView({ settings, onSaved, pushToast }) {
             <div className="input-affix">
               <input
                 className="input"
-                placeholder="Auto-detect (JAVA_HOME, PATH, common install dirs)"
+                placeholder="Automatic — the launcher picks the right Java per instance"
                 value={form.javaPath}
                 onChange={(event) => set({ javaPath: event.target.value })}
               />
@@ -151,7 +151,7 @@ export default function SettingsView({ settings, onSaved, pushToast }) {
               )}
             </div>
             <div className="jdk-actions">
-              {[17, 21].map((major) => (
+              {[17, 21, 25].map((major) => (
                 <button
                   key={major}
                   type="button"
@@ -182,9 +182,11 @@ export default function SettingsView({ settings, onSaved, pushToast }) {
             <span>Download Java automatically when none is found (Adoptium Temurin)</span>
           </label>
           <p className="hint">
-            Minecraft 1.18+ needs Java 17 and 1.20.5+ needs Java 21. Downloaded runtimes
-            live in the launcher data folder — point the field above at your own JDK instead
-            if you prefer.
+            Minecraft 1.18+ needs Java 17, 1.20.5+ needs Java 21 and 26.1+ needs
+            Java 25 — the launcher detects the right one per instance and picks
+            it automatically (downloading it from Adoptium when missing).
+            Downloaded runtimes live in the launcher data folder — point the
+            field above at your own JDK instead if you prefer.
           </p>
         </section>
 

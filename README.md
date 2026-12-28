@@ -28,12 +28,14 @@ click *More info* → *Run anyway*.
 - **Full launch pipeline** — downloads and verifies (SHA-1) the client jar,
   libraries, natives and assets from Mojang, then builds the JVM/game arguments
   and spawns the game with your Java runtime. Vanilla **and** Fabric/Quilt
-  loaders are supported; Java 8/16/17/21 requirements are checked automatically.
+  loaders are supported; the Java each instance needs is detected automatically
+  from the version metadata (8/16/17/21, and Java 25 for the 26.x line).
 - **Automatic Java installs** — no JDK on the machine? The launcher downloads
   the right Eclipse Temurin build straight from the Adoptium API (SHA-256
-  verified, no admin rights) and uses it immediately. Settings > Java also has
-  one-click *Install Java 17 / 21* buttons, and the whole thing can be turned
-  off if you prefer managing runtimes yourself.
+  verified, no admin rights) — including Java 25 for Minecraft 26.1+ — and
+  uses it immediately. Settings > Java also has one-click *Install Java
+  17 / 21 / 25* buttons, and the whole thing can be turned off if you prefer
+  managing runtimes yourself.
 - **Modrinth integration**
   - Browse and search mods with category/version/loader filters.
   - Install a mod into any instance in one click — the launcher picks the best
@@ -100,6 +102,7 @@ own regression suite:
 
 ```bash
 node scripts/test-services.js     # launch core, live APIs
+node scripts/verify-java25.js    # Java 25 + per-instance Java selection
 node scripts/verify-jdk.js        # automatic JDK installs (Adoptium)
 node scripts/verify-updater.js    # installer + self-update wiring
 node scripts/verify-update-notify.js # update card: changelog + remind later
@@ -124,7 +127,7 @@ void-launcher/
 │   │       ├── accounts.js       # offline accounts + UUID generation
 │   │       ├── download.js       # streaming downloads, SHA-1, retries
 │   │       ├── mojang.js         # version manifest, libs, natives, assets
-│   │       ├── fabric.js         # Fabric/Quilt loader profiles
+│   │       ├── fabric.js          # Fabric/Quilt loader profiles
 │   │       ├── modrinth.js       # search, mod install, .mrpack install
 │   │       ├── instances.js      # instance CRUD + mods folder
 │   │       ├── jdk.js            # managed Temurin runtimes (Adoptium)
@@ -150,8 +153,11 @@ void-launcher/
    substituted in.
 5. The game process is spawned with the detected Java runtime and its output is
    streamed to the in-launcher console.
-6. When no suitable Java is installed (or the one found is too old for the
-   Minecraft version), a managed Temurin JDK is downloaded from Adoptium,
+6. The Java requirement is read from the version metadata itself
+   (`javaVersion.majorVersion` — snapshots included; Minecraft 26.1+ declares
+   Java 25) and the best-fitting runtime is picked per instance: the exact
+   major first, then the oldest one that is new enough. When nothing fits, a
+   managed Temurin JDK of exactly that major is downloaded from Adoptium,
    unpacked into the launcher data folder and used right away — the download
    shows up in the *Java runtime* stage of the launch overlay.
 
