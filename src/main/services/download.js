@@ -11,7 +11,7 @@ const { pipeline: pipelineAsync } = require('stream/promises');
 const { Readable, Transform } = require('stream');
 
 const USER_AGENT =
-  'VoidLauncher/1.0.11 (github.com/minhproacc-ship-it/void-launcher)';
+  'VoidLauncher/1.0.12 (github.com/minhproacc-ship-it/void-launcher)';
 
 async function fetchJson(url, options = {}) {
   const res = await fetch(url, {
@@ -22,6 +22,19 @@ async function fetchJson(url, options = {}) {
     throw new Error(`Request failed (${res.status} ${res.statusText}): ${url}`);
   }
   return res.json();
+}
+
+// Forge publishes its version index as maven-metadata.xml, so the loader
+// service needs a plain-text sibling of fetchJson.
+async function fetchText(url, options = {}) {
+  const res = await fetch(url, {
+    ...options,
+    headers: { 'User-Agent': USER_AGENT, ...(options.headers || {}) }
+  });
+  if (!res.ok) {
+    throw new Error(`Request failed (${res.status} ${res.statusText}): ${url}`);
+  }
+  return res.text();
 }
 
 async function sha1File(file) {
@@ -191,4 +204,4 @@ async function downloadBatch(tasks, { concurrency = 8, retries = 3, onProgress }
   return { files: doneFiles, bytes: doneBytes };
 }
 
-module.exports = { fetchJson, downloadFile, downloadBatch, fileMatches, sha1File, sha256File, USER_AGENT };
+module.exports = { fetchJson, fetchText, downloadFile, downloadBatch, fileMatches, sha1File, sha256File, USER_AGENT };
