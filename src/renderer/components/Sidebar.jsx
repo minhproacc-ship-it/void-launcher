@@ -6,6 +6,7 @@ import api from '../lib/api.js';
 const NAV = [
   { id: 'home', label: 'Home', icon: 'home' },
   { id: 'mods', label: 'Mods', icon: 'cube' },
+  { id: 'packs', label: 'Packs', icon: 'image' },
   { id: 'modpacks', label: 'Modpacks', icon: 'package' },
   { id: 'settings', label: 'Settings', icon: 'gear' },
   { id: 'accounts', label: 'Accounts', icon: 'user' }

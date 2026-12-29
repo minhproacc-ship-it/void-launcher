@@ -4,6 +4,7 @@ import Titlebar from './components/Titlebar.jsx';
 import Sidebar from './components/Sidebar.jsx';
 import HomeView from './components/HomeView.jsx';
 import ModsView from './components/ModsView.jsx';
+import PacksView from './components/PacksView.jsx';
 import ModpacksView from './components/ModpacksView.jsx';
 import SettingsView from './components/SettingsView.jsx';
 import AccountsView from './components/AccountsView.jsx';
@@ -274,6 +275,15 @@ export default function App() {
           )}
           {view === 'mods' && (
             <ModsView
+              instances={instances}
+              selected={selected}
+              onSelect={setSelectedId}
+              pushToast={pushToast}
+              onOpenDir={handleOpenDir}
+            />
+          )}
+          {view === 'packs' && (
+            <PacksView
               instances={instances}
               selected={selected}
               onSelect={setSelectedId}
