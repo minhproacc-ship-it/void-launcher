@@ -2,7 +2,7 @@
 
 const { contextBridge, ipcRenderer } = require('electron');
 
-const LAUNCHER_VERSION = '1.0.11';
+const LAUNCHER_VERSION = '1.0.12';
 
 const invoke = (channel, ...args) => ipcRenderer.invoke(channel, ...args);
 
@@ -48,6 +48,13 @@ contextBridge.exposeInMainWorld('void', {
   versions: {
     minecraft: () => invoke('versions:minecraft'),
     loaders: (mcVersion, loader) => invoke('versions:loaders', mcVersion, loader)
+  },
+
+  // v1.0.12: Minecraft <-> modloader compatibility (Fabric/Quilt/Forge/NeoForge),
+  // one call returning { compatible, reason, versions }.
+  loaders: {
+    check: (mcVersion, loader, loaderVersion) =>
+      invoke('loaders:check', mcVersion, loader, loaderVersion)
   },
 
   modrinth: {

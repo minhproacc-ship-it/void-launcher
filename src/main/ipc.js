@@ -8,6 +8,7 @@ const instances = require('./services/instances');
 const modrinth = require('./services/modrinth');
 const mojang = require('./services/mojang');
 const fabric = require('./services/fabric');
+const forge = require('./services/forge');
 const launcher = require('./services/launcher');
 const updater = require('./services/updater');
 const jdk = require('./services/jdk');
@@ -64,8 +65,17 @@ function registerIpc(getWindow) {
 
   // --------------------------------------------------------------- versions
   ipcMain.handle('versions:minecraft', () => mojang.listVersions());
+  // v1.0.12: Forge/NeoForge builds come from their own maven metadata,
+  // so the loader list is routed per loader family.
   ipcMain.handle('versions:loaders', (_e, mcVersion, loader) =>
-    fabric.listLoaderVersions(mcVersion, loader)
+    loader === 'forge' || loader === 'neoforge'
+      ? forge.listLoaderVersions(mcVersion, loader)
+      : fabric.listLoaderVersions(mcVersion, loader)
+  );
+  // v1.0.12: Minecraft <-> modloader compatibility (era floors, available
+  // builds, stale pins) in one call, powering the create-instance form.
+  ipcMain.handle('loaders:check', (_e, mcVersion, loader, loaderVersion) =>
+    forge.checkCompatibility(mcVersion, loader, loaderVersion)
   );
 
   // --------------------------------------------------------------- modrinth
