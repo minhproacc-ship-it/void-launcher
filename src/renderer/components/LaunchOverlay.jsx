@@ -1,10 +1,14 @@
-import React, { useEffect, useRef } from 'react';
+import React, { useEffect, useMemo, useRef } from 'react';
 import { Icon } from './icons.jsx';
 import { classifyLogLine } from '../lib/util.js';
 
+// v1.0.12: the "Mod loader" step only fills for Forge/NeoForge instances —
+// their installer processor runs at first launch. Fabric/Quilt merge their
+// profile during "Version metadata" and Vanilla never installs a loader.
 const STAGES = [
   { id: 'version', label: 'Version metadata' },
   { id: 'client', label: 'Client jar' },
+  { id: 'loader', label: 'Mod loader' },
   { id: 'libraries', label: 'Libraries' },
   { id: 'natives', label: 'Natives' },
   { id: 'assets', label: 'Assets' },
@@ -20,7 +24,13 @@ export default function LaunchOverlay({ state, instance, onClose, onKill }) {
     if (node) node.scrollTop = node.scrollHeight;
   }, [state.logs.length]);
 
-  const stageIndex = STAGES.findIndex((stage) => stage.id === state.stage);
+  const usesInstaller =
+    instance && (instance.loader === 'forge' || instance.loader === 'neoforge');
+  const stages = useMemo(
+    () => STAGES.filter((stage) => stage.id !== 'loader' || usesInstaller),
+    [usesInstaller]
+  );
+  const stageIndex = stages.findIndex((stage) => stage.id === state.stage);
 
   return (
     <div className="overlay">
@@ -61,7 +71,7 @@ export default function LaunchOverlay({ state, instance, onClose, onKill }) {
         ) : !state.running && state.exitCode == null ? (
           <div className="launch-body">
             <div className="launch-stages">
-              {STAGES.map((stage, index) => {
+              {stages.map((stage, index) => {
                 const done = state.running || index < stageIndex;
                 const active = !state.running && index === stageIndex;
                 return (

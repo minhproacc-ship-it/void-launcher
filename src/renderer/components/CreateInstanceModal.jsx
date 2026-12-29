@@ -2,11 +2,14 @@ import React, { useEffect, useMemo, useState } from 'react';
 import Modal from './Modal.jsx';
 import { Icon } from './icons.jsx';
 import api from '../lib/api.js';
+import { loaderLabel } from '../lib/util.js';
 
 const LOADERS = [
   { id: 'vanilla', label: 'Vanilla', hint: 'Unmodified Minecraft' },
   { id: 'fabric', label: 'Fabric', hint: 'Lightweight, fast updates' },
-  { id: 'quilt', label: 'Quilt', hint: 'Fabric-compatible fork' }
+  { id: 'quilt', label: 'Quilt', hint: 'Fabric-compatible fork' },
+  { id: 'forge', label: 'Forge', hint: 'Huge mod ecosystem' },
+  { id: 'neoforge', label: 'NeoForge', hint: 'Modern Forge successor' }
 ];
 
 export default function CreateInstanceModal({ onClose, onCreated }) {
@@ -17,7 +20,7 @@ export default function CreateInstanceModal({ onClose, onCreated }) {
   const [loaderVersion, setLoaderVersion] = useState('');
   const [ramMB, setRamMB] = useState(2048);
   const [versions, setVersions] = useState(null);
-  const [loaderVersions, setLoaderVersions] = useState(null);
+  const [loaderInfo, setLoaderInfo] = useState(null);
   const [error, setError] = useState(null);
   const [creating, setCreating] = useState(false);
 
@@ -40,24 +43,28 @@ export default function CreateInstanceModal({ onClose, onCreated }) {
     };
   }, []);
 
+  // v1.0.12: one compatibility call per (version, loader) pair answers both
+  // "does this loader exist for this Minecraft version" and "which builds
+  // can I pick from" — Forge recommended/latest badges included.
   useEffect(() => {
     let cancelled = false;
     if (loader === 'vanilla' || !version) {
-      setLoaderVersions(null);
+      setLoaderInfo(null);
       setLoaderVersion('');
       return undefined;
     }
     (async () => {
-      setLoaderVersions(null);
+      setLoaderInfo(null);
       try {
-        const list = await api.versions.loaders(version, loader);
+        const info = await api.loaders.check(version, loader);
         if (cancelled) return;
-        setLoaderVersions(list);
-        setLoaderVersion(list.length ? list[0].version : '');
+        setLoaderInfo(info);
+        const list = info.versions || [];
+        const preferred = list.find((entry) => entry.recommended) || list[0];
+        setLoaderVersion(preferred ? preferred.version : '');
       } catch (err) {
         if (!cancelled) {
-          setLoaderVersions([]);
-          setError(`Could not load ${loader} versions: ${err.message}`);
+          setLoaderInfo({ compatible: false, reason: err.message, versions: [] });
         }
       }
     })();
@@ -65,6 +72,9 @@ export default function CreateInstanceModal({ onClose, onCreated }) {
       cancelled = true;
     };
   }, [loader, version]);
+
+  const loaderVersions = loaderInfo ? loaderInfo.versions || [] : null;
+  const loaderMeta = LOADERS.find((option) => option.id === loader) || LOADERS[0];
 
   const shownVersions = useMemo(() => {
     if (!versions) return [];
@@ -81,8 +91,12 @@ export default function CreateInstanceModal({ onClose, onCreated }) {
       setError('Pick a Minecraft version.');
       return;
     }
+    if (loader !== 'vanilla' && loaderInfo && loaderInfo.compatible === false) {
+      setError(loaderInfo.reason || `This Minecraft version has no ${loaderLabel(loader)} support.`);
+      return;
+    }
     if (loader !== 'vanilla' && !loaderVersion) {
-      setError(`No ${loader} version available for ${version} yet — try another version or Vanilla.`);
+      setError(`No ${loaderLabel(loader)} version available for ${version} yet — try another version or Vanilla.`);
       return;
     }
     setCreating(true);
@@ -160,23 +174,34 @@ export default function CreateInstanceModal({ onClose, onCreated }) {
 
       {loader !== 'vanilla' && (
         <label className="field">
-          <span className="field-label">{loader === 'fabric' ? 'Fabric loader' : 'Quilt loader'} version</span>
+          <span className="field-label">{loaderMeta.label} version</span>
           <select
             className="select"
             value={loaderVersion}
             onChange={(event) => setLoaderVersion(event.target.value)}
-            disabled={!loaderVersions}
+            disabled={!loaderVersions || !loaderVersions.length}
           >
             {loaderVersions === null && <option value="">Loading...</option>}
+            {loaderVersions !== null && !loaderVersions.length && (
+              <option value="">No build for {version}</option>
+            )}
             {loaderVersions !== null &&
               loaderVersions.map((entry) => (
                 <option key={entry.version} value={entry.version}>
                   {entry.version}
-                  {entry.stable ? '' : ' (beta)'}
+                  {entry.recommended ? ' (recommended)' : entry.latest ? ' (latest)' : ''}
+                  {!entry.stable && !entry.recommended && !entry.latest ? ' (beta)' : ''}
                 </option>
               ))}
           </select>
         </label>
+      )}
+
+      {loader !== 'vanilla' && loaderInfo && loaderInfo.compatible === false && (
+        <div className="notice notice-warn">
+          <Icon name="alert" size={16} />
+          <span>{loaderInfo.reason}</span>
+        </div>
       )}
 
       <div className="field">
@@ -206,7 +231,12 @@ export default function CreateInstanceModal({ onClose, onCreated }) {
         <button type="button" className="btn" onClick={onClose} disabled={creating}>
           Cancel
         </button>
-        <button type="button" className="btn btn-primary" onClick={handleCreate} disabled={creating}>
+        <button
+          type="button"
+          className="btn btn-primary"
+          onClick={handleCreate}
+          disabled={creating || (loader !== 'vanilla' && loaderInfo && loaderInfo.compatible === false)}
+        >
           {creating ? <span className="spinner" /> : <Icon name="plus" size={14} />}
           Create instance
         </button>
