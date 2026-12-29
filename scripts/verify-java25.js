@@ -80,7 +80,7 @@ async function main() {
   );
   check(
     'launcher.js maps year-based IDs (26.1+) onto Java 25',
-    /\/\^\\d\{2\\}\\.\/.test(id)/.test(launcherJs) &&
+    /\/^\\d{2}\\./.test(id)/.test(launcherJs) &&
       /return 25; \/\/ year-based scheme/.test(launcherJs)
   );
   check(
