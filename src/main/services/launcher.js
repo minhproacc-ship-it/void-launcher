@@ -318,7 +318,6 @@ function buildArgv({
 
   const jvmEntries =
     (mergedJson.arguments && mergedJson.arguments.jvm) || DEFAULT_JVM_ARGS;
-
   const jvmArgs = substitute(flattenArgs(jvmEntries, features), values);
 
   let gameEntries;
