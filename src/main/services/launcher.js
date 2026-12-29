@@ -6,6 +6,7 @@ const path = require('path');
 
 const mojang = require('./mojang');
 const fabric = require('./fabric');
+const forge = require('./forge');
 const accounts = require('./accounts');
 const settingsSvc = require('./settings');
 const instancesSvc = require('./instances');
@@ -13,15 +14,19 @@ const paths = require('./paths');
 const jdk = require('./jdk');
 
 const LAUNCHER_NAME = 'VoidLauncher';
-const LAUNCHER_VERSION = '1.0.11';
+const LAUNCHER_VERSION = '1.0.12';
 
-// Progress weights per stage (percent of the total progress bar).
+// Progress weights per stage (percent of the total progress bar). The
+// "loader" stage only fills for Forge/NeoForge instances (installer
+// processor); its weight is reserved for everyone so the bar still sums
+// to 100.
 const STAGE_WEIGHTS = {
   version: 2,
   client: 5,
+  loader: 10,
   libraries: 22,
   natives: 3,
-  assets: 60,
+  assets: 50,
   java: 3,
   launch: 5
 };
@@ -438,6 +443,62 @@ async function launch(instanceId, { onProgress, onLog, onStatus } = {}) {
   });
   progress('client', 1, 'Client jar ready');
 
+  // 2.5 Forge/NeoForge: the loader ships an installer, not a profile
+  // merge. On first launch it runs headlessly against the shared data
+  // dir (it writes versions/<id>/<id>.json + the loader libraries), then
+  // the installed JSON is layered over the vanilla one. Repeat launches
+  // short-circuit on the cached version JSON.
+  let resolvedJava = null;
+  const usesInstaller = instance.loader === 'forge' || instance.loader === 'neoforge';
+  if (usesInstaller) {
+    const requiredMajor = detectJavaMajor(vanillaJson, instance.version);
+    // The installer is a Java program itself, so the runtime has to be
+    // available before anything else on this branch.
+    progress('loader', 0, `Locating Java ${requiredMajor} for the ${forge.loaderLabel(instance.loader)} installer`);
+    let installerJava = await findJava(settings, requiredMajor);
+    if (!installerJava || installerJava.major < requiredMajor) {
+      if (settings.autoInstallJdk === false) {
+        throw new Error(
+          `Minecraft ${instance.version} needs Java ${requiredMajor}+, but no suitable Java was found. ` +
+            'Enable "Download Java automatically" in Settings or install one from adoptium.net.'
+        );
+      }
+      const detail =
+        `No Java ${requiredMajor}+ found — downloading Temurin ${requiredMajor} from Adoptium`;
+      if (onLog) onLog({ instanceId, line: `[Void] ${detail}` });
+      progress('loader', 0.02, detail);
+      const runtime = await jdk.ensureJdk(requiredMajor, {
+        onProgress: (step) => {
+          const fraction = Math.max(0, Math.min(1, (step.percent || 0) / 100));
+          progress('loader', 0.02 + fraction * 0.08, step.detail || 'Installing Java');
+        }
+      });
+      installerJava = {
+        path: runtime.javaPath,
+        rawVersion: runtime.version,
+        major: runtime.major
+      };
+    }
+    resolvedJava = installerJava;
+
+    const detail = `${forge.loaderLabel(instance.loader)} ${instance.loaderVersion || 'latest'}`;
+    progress('loader', 0.1, `Running ${detail} installer`);
+    const installed = await forge.ensureLoaderInstalled(instance, {
+      javaPath: installerJava.path,
+      onLine: (line) => {
+        if (onLog) onLog({ instanceId, line });
+      },
+      onProgress: (fraction, text) => {
+        progress('loader', 0.1 + fraction * 0.85, text || `Installing ${detail}`);
+      }
+    });
+    if (installed.loaderVersion !== instance.loaderVersion) {
+      await instancesSvc.update(instance.id, { loaderVersion: installed.loaderVersion });
+    }
+    mergedJson = forge.mergeInheritedProfile(vanillaJson, installed.versionJson);
+    progress('loader', 1, `${forge.loaderLabel(instance.loader)} ${installed.loaderVersion} ready`);
+  }
+
   // 3. Libraries (vanilla + loader).
   const libraries = mojang.resolveLibraries(mergedJson);
   progress('libraries', 0, `Checking ${libraries.length + loaderLibraries.length} libraries`);
@@ -483,7 +544,7 @@ async function launch(instanceId, { onProgress, onLog, onStatus } = {}) {
   // (opt-out in Settings).
   const requiredMajor = detectJavaMajor(vanillaJson, instance.version);
   progress('java', 0, `Locating Java ${requiredMajor} for ${instance.version}`);
-  let java = await findJava(settings, requiredMajor);
+  let java = resolvedJava || (await findJava(settings, requiredMajor));
   const usable = java && java.major >= requiredMajor;
   if (!usable && settings.autoInstallJdk === false) {
     throw new Error(
