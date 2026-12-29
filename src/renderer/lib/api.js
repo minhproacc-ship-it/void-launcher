@@ -143,9 +143,67 @@ function createMock() {
     { id: '25w02a', type: 'snapshot', releaseTime: iso(3) }
   ];
 
+  // v1.0.12: Forge/NeoForge builds are per Minecraft version (their
+  // metadata is grouped by game version); Fabric/Quilt keep a flat list.
+  // The versions mirror real builds so the compatibility notices look
+  // right in the browser preview.
   const loaderVersions = {
     fabric: ['0.16.10', '0.16.9', '0.16.7', '0.16.5', '0.16.4'].map((version) => ({ version, stable: true })),
-    quilt: ['0.28.1', '0.28.0', '0.27.0'].map((version) => ({ version, stable: true }))
+    quilt: ['0.28.1', '0.28.0', '0.27.0'].map((version) => ({ version, stable: true })),
+    forge: {
+      '1.21.4': [{ version: '54.1.22', stable: true, recommended: false, latest: true }, { version: '54.1.19', stable: true }],
+      '1.21.1': [{ version: '52.0.63', stable: true, recommended: true, latest: true }, { version: '52.0.61', stable: true }],
+      '1.20.6': [{ version: '50.2.17', stable: true, recommended: true, latest: true }],
+      '1.20.1': [
+        { version: '47.4.32', stable: true, recommended: true, latest: true },
+        { version: '47.4.31', stable: true },
+        { version: '47.4.29', stable: true }
+      ],
+      '1.16.5': [{ version: '36.2.42', stable: true, recommended: true, latest: true }],
+      '1.13.2': [{ version: '25.0.223', stable: true, latest: true }]
+    },
+    neoforge: {
+      '1.21.4': [{ version: '21.4.161', stable: true, recommended: true, latest: true }, { version: '21.4.158', stable: true }],
+      '1.21.1': [{ version: '21.1.269', stable: true, recommended: true, latest: true }, { version: '21.1.268', stable: true }],
+      '1.20.4': [{ version: '20.4.253', stable: true, recommended: true, latest: true }],
+      '1.20.1': [{ version: '47.1.106', stable: true, recommended: true, latest: true }]
+    }
+  };
+
+  // Mirrors services/forge.js checkCompatibility(): era floors + per-MC
+  // builds + a human reason for the create-instance form.
+  const MOCK_LOADER_LABELS = { fabric: 'Fabric', quilt: 'Quilt', forge: 'Forge', neoforge: 'NeoForge' };
+  const checkLoaderCompat = (mcVersion, loader, loaderVersion) => {
+    if (!loader || loader === 'vanilla') {
+      return { loader: 'vanilla', mcVersion, compatible: true, reason: null, versions: [] };
+    }
+    let versions;
+    if (loader === 'fabric' || loader === 'quilt') {
+      versions = (loaderVersions[loader] || []).map((entry) => ({ ...entry }));
+    } else if (loader === 'forge' || loader === 'neoforge') {
+      versions = (loaderVersions[loader][mcVersion] || []).map((entry) => ({ ...entry }));
+    } else {
+      throw new Error(`Unsupported loader: ${loader}`);
+    }
+    if (!versions.length) {
+      return {
+        loader,
+        mcVersion,
+        compatible: false,
+        reason: `No ${MOCK_LOADER_LABELS[loader] || loader} build exists for Minecraft ${mcVersion}.`,
+        versions
+      };
+    }
+    if (loaderVersion && !versions.some((entry) => entry.version === loaderVersion)) {
+      return {
+        loader,
+        mcVersion,
+        compatible: false,
+        reason: `${MOCK_LOADER_LABELS[loader] || loader} ${loaderVersion} is not available for Minecraft ${mcVersion}.`,
+        versions
+      };
+    }
+    return { loader, mcVersion, compatible: true, reason: null, versions };
   };
 
   const uuidFor = (name) => {
@@ -232,13 +290,15 @@ function createMock() {
     }
   ];
 
-  // Self-update state: the browser preview pretends v1.0.11 just shipped so
+  // Self-update state: the browser preview pretends v1.0.12 just shipped so
   // the update notification card can be developed and screenshotted.
   let updateState = {
     status: 'available',
-    version: '1.0.11',
+    version: '1.0.12',
     notes: {
       added: [
+        'Forge and NeoForge support: pick a loader build when creating an instance — the installer runs automatically at first launch',
+        'Minecraft <-> modloader compatibility checks with clear reasons before you create an instance',
         'Packs view: browse, preview and one-click install resource packs and shaders from Modrinth',
         'Version management: check every installed pack for updates and update all with one click'
       ],
@@ -252,7 +312,7 @@ function createMock() {
   };
 
   return {
-    version: '1.0.11 (browser preview)',
+    version: '1.0.12 (browser preview)',
     platform: null,
     window: { minimize() {}, maximize() {}, close() {} },
 
@@ -361,7 +421,18 @@ function createMock() {
         return MC_VERSIONS.map((version) => ({ ...version }));
       },
       async loaders(mcVersion, loader) {
+        if (loader === 'forge' || loader === 'neoforge') {
+          return (loaderVersions[loader][mcVersion] || []).map((entry) => ({ ...entry }));
+        }
         return (loaderVersions[loader] || []).map((entry) => ({ ...entry }));
+      }
+    },
+
+    // v1.0.12: compatibility + version list in one call (create-instance form).
+    loaders: {
+      async check(mcVersion, loader, loaderVersion) {
+        await delay(180);
+        return checkLoaderCompat(mcVersion, loader, loaderVersion);
       }
     },
 
@@ -1058,8 +1129,8 @@ function createMock() {
     },
 
     updates: {
-      // Browser preview: pretend v1.0.11 just shipped so the update card
-      // (Update now / Remind me later) can be be previewed without Electron.
+      // Browser preview: pretend v1.0.12 just shipped so the update card
+      // (Update now / Remind me later) can be previewed without Electron.
       async check() {
         emit('updateStatus', updateState);
         return updateState;
@@ -1073,12 +1144,12 @@ function createMock() {
           emit('updateStatus', updateState);
         }
         await delay(550);
-        updateState = { status: 'ready', version: '1.0.11' };
+        updateState = { status: 'ready', version: '1.0.12' };
         emit('updateStatus', updateState);
         return { ok: true };
       },
       async snooze(version) {
-        updateState = { status: 'snoozed', version: version || '1.0.11' };
+        updateState = { status: 'snoozed', version: version || '1.0.12' };
         emit('updateStatus', updateState);
         return { ok: true };
       },
