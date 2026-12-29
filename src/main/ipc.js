@@ -11,6 +11,7 @@ const fabric = require('./services/fabric');
 const launcher = require('./services/launcher');
 const updater = require('./services/updater');
 const jdk = require('./services/jdk');
+const modmanager = require('./services/modmanager');
 
 /**
  * Registers every IPC channel. `getWindow()` resolves to the BrowserWindow
@@ -78,6 +79,23 @@ function registerIpc(getWindow) {
   ipcMain.handle('modrinth:installModpack', (_e, projectId, versionId) =>
     modrinth.installModpack(projectId, versionId, (progress) => emit('modrinth:progress', progress))
   );
+
+  // ------------------------------------------------------------ mod manager
+  ipcMain.handle('mods:analyze', (_e, instanceId) => modmanager.analyze(instanceId));
+  ipcMain.handle('mods:setEnabled', (_e, instanceId, file, enabled) =>
+    modmanager.setEnabled(instanceId, file, enabled)
+  );
+  ipcMain.handle('mods:checkUpdates', (_e, instanceId) => modmanager.checkUpdates(instanceId));
+  ipcMain.handle('mods:update', async (_e, instanceId, files) => {
+    try {
+      const result = await modmanager.updateMods(instanceId, files, (progress) =>
+        emit('mods:progress', progress)
+      );
+      return { ok: true, ...result };
+    } catch (err) {
+      return { ok: false, error: err.message };
+    }
+  });
 
   // --------------------------------------------------------------- launcher
   ipcMain.handle('launcher:launch', async (_e, instanceId) => {

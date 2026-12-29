@@ -2,7 +2,7 @@
 
 const { contextBridge, ipcRenderer } = require('electron');
 
-const LAUNCHER_VERSION = '1.0.8';
+const LAUNCHER_VERSION = '1.0.9';
 
 const invoke = (channel, ...args) => ipcRenderer.invoke(channel, ...args);
 
@@ -58,6 +58,14 @@ contextBridge.exposeInMainWorld('void', {
     modpackVersions: (projectId) => invoke('modrinth:modpackVersions', projectId),
     installModpack: (projectId, versionId) => invoke('modrinth:installModpack', projectId, versionId),
     onProgress: (callback) => subscribe('modrinth:progress', callback)
+  },
+
+  mods: {
+    analyze: (instanceId) => invoke('mods:analyze', instanceId),
+    setEnabled: (instanceId, file, enabled) => invoke('mods:setEnabled', instanceId, file, enabled),
+    checkUpdates: (instanceId) => invoke('mods:checkUpdates', instanceId),
+    update: (instanceId, files) => invoke('mods:update', instanceId, files),
+    onProgress: (callback) => subscribe('mods:progress', callback)
   },
 
   launcher: {

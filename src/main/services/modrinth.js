@@ -94,6 +94,31 @@ async function getModpackVersions(projectId) {
   return getVersions(projectId, {});
 }
 
+/** Basic project info (slug, title) — used by the mod manager update links. */
+async function getProject(projectId) {
+  const data = await fetchJson(`${API}/project/${encodeURIComponent(projectId)}`);
+  return {
+    id: data.id,
+    slug: data.slug,
+    title: data.title,
+    projectType: data.project_type || 'mod'
+  };
+}
+
+/**
+ * Batch file lookup: maps every known sha1 to the Modrinth version the file
+ * belongs to. Unknown hashes are simply absent from the response.
+ */
+async function lookupFiles(hashes) {
+  if (!Array.isArray(hashes) || hashes.length === 0) return {};
+  const data = await fetchJson(`${API}/version_files`, {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({ algorithm: 'sha1', hashes })
+  });
+  return data && typeof data === 'object' ? data : {};
+}
+
 function primaryFile(version) {
   return version.files.find((file) => file.primary) || version.files[0] || null;
 }
@@ -294,6 +319,9 @@ module.exports = {
   search,
   getVersions,
   getModpackVersions,
+  getProject,
+  lookupFiles,
+  primaryFile,
   installMod,
   installModpack
 };
