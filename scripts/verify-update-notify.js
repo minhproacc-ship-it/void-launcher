@@ -288,7 +288,7 @@ console.log('\n[6] mock backend (browser preview)');
 const apiJs = read('src/renderer/lib/api.js');
 check(
   'api.js mock simulates an available update with changelog',
-  /status: 'available',\s*\n\s*version: '1\.0\.8'/.test(apiJs) && /notes:\s*\{/.test(apiJs)
+  /status: 'available',\s*\n\s*version: '1\.0\.9'/.test(apiJs) && /notes:\s*\{/.test(apiJs)
 );
 check(
   'api.js mock implements download / snooze / status / onStatus',
@@ -314,13 +314,13 @@ check(
 );
 
 const pkg = JSON.parse(read('package.json'));
-check('package.json version is 1.0.8', pkg.version === '1.0.8', `got ${pkg.version}`);
+check('package.json version is 1.0.9', pkg.version === '1.0.9', `got ${pkg.version}`);
 check(
-  'all version strings bumped to 1.0.8',
-  read('src/main/services/launcher.js').includes("'1.0.8'") &&
-    read('src/main/preload.js').includes("'1.0.8'") &&
-    read('src/main/services/download.js').includes('VoidLauncher/1.0.8') &&
-    read('src/renderer/lib/api.js').includes("'1.0.8 (browser preview)'")
+  'all version strings bumped to 1.0.9',
+  read('src/main/services/launcher.js').includes("'1.0.9'") &&
+    read('src/main/preload.js').includes("'1.0.9'") &&
+    read('src/main/services/download.js').includes('VoidLauncher/1.0.9') &&
+    read('src/renderer/lib/api.js').includes("'1.0.9 (browser preview)'")
 );
 
 // --- summary -------------------------------------------------------------------
