@@ -129,7 +129,28 @@ export default function ModsView({ instances, selected, onSelect, pushToast, onO
     setInstallingId(hit.projectId);
     try {
       const result = await api.modrinth.installMod(selected.id, hit.projectId);
-      pushToast('success', 'Mod installed', `${hit.title} ${result.version}`);
+      // v1.0.10: the installer resolves required dependencies automatically —
+      // tell the user exactly what landed next to the mod they picked.
+      const deps = (result && result.dependencies) || [];
+      const added = deps.filter((dep) => dep.action === 'installed' || dep.action === 'enabled');
+      pushToast(
+        'success',
+        'Mod installed',
+        added.length
+          ? `${hit.title} ${result.version} + ${added.length} dependenc${added.length === 1 ? 'y' : 'ies'}`
+          : `${hit.title} ${result.version}`
+      );
+      if (added.length) {
+        pushToast('info', 'Dependencies added', added.map((dep) => dep.title || dep.id).join(', '));
+      }
+      const failed = (result && result.failed) || [];
+      if (failed.length) {
+        pushToast(
+          'error',
+          'Dependencies missing',
+          `${failed.map((dep) => dep.id).join(', ')} could not be found on Modrinth — install them manually.`
+        );
+      }
       setResults((list) =>
         list.map((item) => (item.projectId === hit.projectId ? { ...item, installed: true } : item))
       );
