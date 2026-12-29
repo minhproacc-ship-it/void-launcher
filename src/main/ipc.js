@@ -13,6 +13,7 @@ const updater = require('./services/updater');
 const jdk = require('./services/jdk');
 const modmanager = require('./services/modmanager');
 const moddeps = require('./services/moddeps');
+const packs = require('./services/packs');
 
 /**
  * Registers every IPC channel. `getWindow()` resolves to the BrowserWindow
@@ -93,6 +94,31 @@ function registerIpc(getWindow) {
     try {
       const result = await modmanager.updateMods(instanceId, files, (progress) =>
         emit('mods:progress', progress)
+      );
+      return { ok: true, ...result };
+    } catch (err) {
+      return { ok: false, error: err.message };
+    }
+  });
+
+  // ------------------------------------------------- resource packs/shaders
+  // v1.0.11: one-click install + update management for resource packs and
+  // shaders. Browsing/searching reuses modrinth:search with projectType
+  // "resourcepack" / "shader"; pack progress rides the modrinth:progress
+  // channel with type "pack".
+  ipcMain.handle('packs:project', (_e, projectId) => modrinth.getProjectDetail(projectId));
+  ipcMain.handle('packs:list', (_e, instanceId) => packs.listPacks(instanceId));
+  ipcMain.handle('packs:install', (_e, instanceId, projectId, options) =>
+    packs.installPack(instanceId, projectId, options || {}, (progress) =>
+      emit('modrinth:progress', { type: 'pack', ...progress })
+    )
+  );
+  ipcMain.handle('packs:remove', (_e, instanceId, file) => packs.removePack(instanceId, file));
+  ipcMain.handle('packs:checkUpdates', (_e, instanceId) => packs.checkUpdates(instanceId));
+  ipcMain.handle('packs:update', async (_e, instanceId, files) => {
+    try {
+      const result = await packs.updatePacks(instanceId, files, (progress) =>
+        emit('packs:progress', progress)
       );
       return { ok: true, ...result };
     } catch (err) {

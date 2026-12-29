@@ -33,7 +33,10 @@ function mapSearchHit(hit) {
     follows: hit.follows || 0,
     categories: hit.categories || [],
     versions: hit.versions || [],
-    latestVersion: hit.latest_version || null
+    latestVersion: hit.latest_version || null,
+    // v1.0.11: the pack browser needs to know whether a hit is a resource
+    // pack or a shader pack (also handy for every other project type).
+    projectType: hit.project_type || 'mod'
   };
 }
 
@@ -102,6 +105,28 @@ async function getProject(projectId) {
     slug: data.slug,
     title: data.title,
     projectType: data.project_type || 'mod'
+  };
+}
+
+/**
+ * Full project detail for the pack browser preview (v1.0.11): description,
+ * icon and the screenshot gallery used for the big preview image.
+ */
+async function getProjectDetail(projectId) {
+  const data = await fetchJson(`${API}/project/${encodeURIComponent(projectId)}`);
+  return {
+    id: data.id,
+    slug: data.slug,
+    title: data.title,
+    description: data.description || '',
+    projectType: data.project_type || 'mod',
+    iconUrl: data.icon_url || null,
+    downloads: data.downloads || 0,
+    follows: data.follows || 0,
+    gallery: (Array.isArray(data.gallery) ? data.gallery : []).map((shot) => ({
+      url: shot.url,
+      title: shot.title || null
+    }))
   };
 }
 
@@ -320,6 +345,7 @@ module.exports = {
   getVersions,
   getModpackVersions,
   getProject,
+  getProjectDetail,
   lookupFiles,
   primaryFile,
   installMod,
