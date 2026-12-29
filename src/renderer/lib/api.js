@@ -937,20 +937,20 @@ function createMock() {
         emit('launcherStatus', { running: true, instanceId });
 
         const logs = [
-          `ain/INFO]: Loading Minecraft ${instance.version} with Fabric Loader 0.16.9`,
-          'ain/INFO]: Java is version 17.0.9, running on linux/amd64',
-          'ain/INFO]: Loading 12 mods:',
-          'ain/INFO]:   - fabricloader 0.16.9',
-          `ain/INFO]:   - minecraft ${instance.version}`,
-          'ain/INFO]:   - fabric-api 0.92.2',
-          'ain/INFO]:   - sodium 0.5.8',
+          `[main/INFO]: Loading Minecraft ${instance.version} with Fabric Loader 0.16.9`,
+          '[main/INFO]: Java is version 17.0.9, running on linux/amd64',
+          '[main/INFO]: Loading 12 mods:',
+          '[main/INFO]:   - fabricloader 0.16.9',
+          `[main/INFO]:   - minecraft ${instance.version}`,
+          '[main/INFO]:   - fabric-api 0.92.2',
+          '[main/INFO]:   - sodium 0.5.8',
           '[Render thread/INFO]: Backend library: LWJGL version 3.3.1',
           '[Render thread/INFO]: OpenGL initialized',
-          'ain/WARN]: Option requested for unknown key: render_distance_extra',
-          'ain/INFO]: Sound engine started',
+          '[main/WARN]: Option requested for unknown key: render_distance_extra',
+          '[main/INFO]: Sound engine started',
           '[Render thread/INFO]: Created: 512x512 textures-atlas',
           `[Render thread/INFO]: Setting user: ${account.name}`,
-          'ain/INFO]: Advancement loading complete'
+          '[main/INFO]: Advancement loading complete'
         ];
         for (const line of logs) {
           emit('launcherLog', { instanceId, line });
@@ -1059,7 +1059,7 @@ function createMock() {
 
     updates: {
       // Browser preview: pretend v1.0.11 just shipped so the update card
-      // (Update now / Remind me later) can be previewed without Electron.
+      // (Update now / Remind me later) can be be previewed without Electron.
       async check() {
         emit('updateStatus', updateState);
         return updateState;
