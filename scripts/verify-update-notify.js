@@ -288,7 +288,7 @@ console.log('\n[6] mock backend (browser preview)');
 const apiJs = read('src/renderer/lib/api.js');
 check(
   'api.js mock simulates an available update with changelog',
-  /status: 'available',\s*\n\s*version: '1\.0\.11'/.test(apiJs) && /notes:\s*\{/.test(apiJs)
+  /status: 'available',\s*\n\s*version: '1.0.11'/.test(apiJs) && /notes:\s*\{/.test(apiJs)
 );
 check(
   'api.js mock implements download / snooze / status / onStatus',
