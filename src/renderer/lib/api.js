@@ -164,18 +164,18 @@ function createMock() {
     }
   ];
 
-  // Self-update state: the browser preview pretends v1.0.9 just shipped so
+  // Self-update state: the browser preview pretends v1.0.10 just shipped so
   // the update notification card can be developed and screenshotted.
   let updateState = {
     status: 'available',
-    version: '1.0.9',
+    version: '1.0.10',
     notes: {
       added: [
-        'Mod manager: enable/disable mods without deleting them',
-        'Dependency checks, incompatible-mod warnings and duplicate detection',
-        'Bulk mod updates from Modrinth'
+        'Automatic dependencies: installing a mod fetches its required dependencies from Modrinth'
       ],
-      changed: ['Mods > Installed tab is now a full manager with per-mod controls'],
+      changed: [
+        'A disabled copy that already fits is enabled instead of re-downloading'
+      ],
       fixed: [],
       removed: [],
       other: []
@@ -183,7 +183,7 @@ function createMock() {
   };
 
   return {
-    version: '1.0.9 (browser preview)',
+    version: '1.0.10 (browser preview)',
     platform: null,
     window: { minimize() {}, maximize() {}, close() {} },
 
@@ -347,6 +347,67 @@ function createMock() {
         await delay(500);
         emit('modrinthProgress', { type: 'mod', stage: 'download', detail: `Downloading ${projectId}-3.jar` });
         await delay(900);
+
+        // v1.0.10: installing a mod pulls its required dependencies
+        // automatically. The browser preview simulates the flagship case —
+        // Iris needs Sodium, and Sodium needs Fabric API (recursive).
+        const dependencies = [];
+        const skipped = [];
+        const failed = [];
+
+        const upsertDep = async (depId, meta, file, version, title, order) => {
+          const mods = state.mods[instanceId] || [];
+          const enabledHit = mods.find((m) => m.enabled && m.meta && m.meta.modId === depId);
+          if (enabledHit) {
+            skipped.push({ id: depId, file: enabledHit.file, version: enabledHit.meta.modVersion });
+            return;
+          }
+          const disabledHit = mods.find((m) => !m.enabled && m.meta && m.meta.modId === depId);
+          if (disabledHit) {
+            disabledHit.file = disabledHit.file.replace(/\.disabled$/, '');
+            disabledHit.enabled = true;
+            dependencies.push({
+              id: depId,
+              action: 'enabled',
+              file: disabledHit.file,
+              version: disabledHit.meta.modVersion,
+              title: disabledHit.meta.modName,
+              verified: true
+            });
+            return;
+          }
+          emit('modrinthProgress', {
+            type: 'mod',
+            stage: 'dependencies',
+            detail: `Downloading dependency ${order}: ${title}`
+          });
+          await delay(700);
+          state.mods[instanceId] = [
+            ...mods,
+            { file, enabled: true, size: 952000, modified: Date.now(), meta }
+          ];
+          dependencies.push({ id: depId, action: 'installed', file, version, title, verified: true });
+        };
+
+        if (hit && hit.slug === 'iris') {
+          await upsertDep(
+            'sodium',
+            { loader: 'fabric', modId: 'sodium', modName: 'Sodium', modVersion: '0.5.8+mc1.20.1', depends: { 'fabric-api': '*' }, envClient: null },
+            'sodium-fabric-0.5.8+mc1.20.1.jar',
+            '0.5.8+mc1.20.1',
+            'Sodium',
+            1
+          );
+          await upsertDep(
+            'fabric-api',
+            { loader: 'fabric', modId: 'fabric-api', modName: 'Fabric API', modVersion: '0.92.2+1.20.1', depends: {}, envClient: null },
+            'fabric-api-0.92.2+1.20.1.jar',
+            '0.92.2+1.20.1',
+            'Fabric API',
+            2
+          );
+        }
+
         state.mods[instanceId] = [
           ...(state.mods[instanceId] || []),
           {
@@ -364,7 +425,7 @@ function createMock() {
             }
           }
         ];
-        return { file: `${projectId}-3.jar`, version: '1.3.0+1.20.1' };
+        return { file: `${projectId}-3.jar`, version: '1.3.0+1.20.1', dependencies, skipped, failed };
       },
 
       async removeMod(instanceId, file) {
@@ -761,7 +822,7 @@ function createMock() {
     },
 
     updates: {
-      // Browser preview: pretend v1.0.9 just shipped so the update card
+      // Browser preview: pretend v1.0.10 just shipped so the update card
       // (Update now / Remind me later) can be previewed without Electron.
       async check() {
         emit('updateStatus', updateState);
@@ -776,12 +837,12 @@ function createMock() {
           emit('updateStatus', updateState);
         }
         await delay(550);
-        updateState = { status: 'ready', version: '1.0.9' };
+        updateState = { status: 'ready', version: '1.0.10' };
         emit('updateStatus', updateState);
         return { ok: true };
       },
       async snooze(version) {
-        updateState = { status: 'snoozed', version: version || '1.0.9' };
+        updateState = { status: 'snoozed', version: version || '1.0.10' };
         emit('updateStatus', updateState);
         return { ok: true };
       },
