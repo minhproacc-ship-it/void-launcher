@@ -4,8 +4,8 @@ A sleek, modern Minecraft launcher with a Lunar-inspired interface, built-in off
 accounts, instance management and one-click Modrinth mod, modpack, resource pack & shader installs.
 
 Void Launcher is built with **Electron + React + Vite** and talks directly to the
-official Mojang version manifest, the Fabric/Quilt meta servers and the public
-Modrinth API.
+official Mojang version manifest, the Fabric/Quilt meta servers, the
+Forge/NeoForge maven repositories and the public Modrinth API.
 
 ## Downloads
 
@@ -27,9 +27,26 @@ click *More info* → *Run anyway*.
   so your identity is stable across relaunches.
 - **Full launch pipeline** — downloads and verifies (SHA-1) the client jar,
   libraries, natives and assets from Mojang, then builds the JVM/game arguments
-  and spawns the game with your Java runtime. Vanilla **and** Fabric/Quilt
-  loaders are supported; the Java each instance needs is detected automatically
-  from the version metadata (8/16/17/21, and Java 25 for the 26.x line).
+  and spawns the game with your Java runtime. Vanilla, **Fabric, Quilt, Forge
+  and NeoForge** loaders are supported; the Java each instance needs is
+  detected automatically from the version metadata (8/16/17/21, and Java 25
+  for the 26.x line).
+- **Forge & NeoForge support** — both installer-based loaders are first-class
+  citizens (v1.0.12):
+  - Pick **Forge** or **NeoForge** in the create-instance form and choose the
+    loader build — Forge builds carry their official *recommended* / *latest*
+    badges straight from `files.minecraftforge.net`.
+  - **Compatibility checks** — the form verifies the Minecraft ↔ modloader
+    pairing before you create anything (Forge needs 1.13+, NeoForge 1.20.1+;
+    per-version builds and stale pins are validated too) and explains in plain
+    words why a combination cannot work.
+  - **Installer processor** — on first launch the launcher runs the official
+    installer headlessly (`--installClient`) against its data folder: the
+    client patch, loader libraries and version profile are produced once and
+    reused by every later launch; progress and the installer log stream into
+    the launch overlay like every other stage.
+  - Forge/NeoForge **`.mrpack` modpacks** install from Modrinth too — the
+    pack's pinned loader build is applied to the instance.
 - **Automatic Java installs** — no JDK on the machine? The launcher downloads
   the right Eclipse Temurin build straight from the Adoptium API (SHA-256
   verified, no admin rights) — including Java 25 for Minecraft 26.1+ — and
@@ -142,6 +159,7 @@ own regression suite:
 
 ```bash
 node scripts/test-services.js     # launch core, live APIs
+node scripts/verify-loaders.js    # Forge/NeoForge: builds, compatibility, installer
 node scripts/verify-java25.js    # Java 25 + per-instance Java selection
 node scripts/verify-jdk.js        # automatic JDK installs (Adoptium)
 node scripts/verify-updater.js    # installer + self-update wiring
@@ -171,6 +189,7 @@ void-launcher/
 │   │       ├── download.js       # streaming downloads, SHA-1, retries
 │   │       ├── mojang.js         # version manifest, libs, natives, assets
 │   │       ├── fabric.js         # Fabric/Quilt loader profiles
+│   │       ├── forge.js          # Forge/NeoForge builds, compatibility, installer
 │   │       ├── modrinth.js       # search, mod install, .mrpack install
 │   │       ├── instances.js      # instance CRUD + mods folder
 │   │       ├── modmanager.js     # enable/disable, deps, conflicts, updates
@@ -189,7 +208,12 @@ void-launcher/
 1. The version manifest is fetched from `piston-meta.mojang.com` (cached on disk
    for offline relaunches).
 2. For Fabric/Quilt instances, the loader profile from `meta.fabricmc.net` /
-   `meta.quiltmc.org` is merged over the vanilla version JSON.
+   `meta.quiltmc.org` is merged over the vanilla version JSON. Forge/NeoForge
+   instances instead run the official installer once (`--installClient`):
+   it patches the client jar, fetches the loader libraries and writes a
+   version profile into `versions/`; that profile is then layered over the
+   vanilla JSON exactly like a Fabric profile. The installer needs a Java
+   runtime, so the per-instance Java pick happens before it runs.
 3. Client jar, libraries, natives and the asset index are downloaded with
    concurrent workers, each file verified against its SHA-1 and skipped when
    already valid.
@@ -216,7 +240,6 @@ you play on.
 ## Roadmap
 
 - Microsoft account sign-in (OAuth device flow)
-- Forge / NeoForge support (installer processors)
 
 ## Contributing
 
