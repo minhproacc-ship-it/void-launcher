@@ -1,0 +1,14 @@
+/* Forge (official orange) + NeoForge (amber) loader badges — v1.0.12.
+   Kept in its own sheet so the big design-system file stays untouched. */
+
+.badge-forge {
+  background: rgba(255, 133, 51, 0.13);
+  color: #ffb47e;
+  border-color: rgba(255, 133, 51, 0.32);
+}
+
+.badge-neoforge {
+  background: rgba(255, 176, 32, 0.13);
+  color: #ffd47e;
+  border-color: rgba(255, 176, 32, 0.32);
+}

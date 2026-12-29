@@ -36,6 +36,7 @@ export function loaderLabel(loader) {
   if (loader === 'fabric') return 'Fabric';
   if (loader === 'quilt') return 'Quilt';
   if (loader === 'forge') return 'Forge';
+  if (loader === 'neoforge') return 'NeoForge';
   return 'Vanilla';
 }
 
