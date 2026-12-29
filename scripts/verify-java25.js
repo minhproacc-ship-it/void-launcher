@@ -5,9 +5,9 @@
  *
  * Minecraft moved to a year-based version scheme with the winter 2025 drop:
  * 26.1 (and every release after it) ships on and requires Java 25, while
- * 1.20.5 \u2013 1.21.11 stay on Java 21. The launcher therefore:
+ * 1.20.5 – 1.21.11 stay on Java 21. The launcher therefore:
  *   - reads the requirement straight from the version JSON
- *     (`javaVersion.majorVersion` \u2014 Mojang's java-runtime-epsilon declares 25
+ *     (`javaVersion.majorVersion` — Mojang's java-runtime-epsilon declares 25
  *     for the 26.x line), falling back to a static table for alpha/beta IDs;
  *   - picks the runtime that fits THE INSTANCE: exact major first, then the
  *     oldest runtime that is still new enough (so a 1.20.5 instance gets
