@@ -40,6 +40,13 @@ click *More info* → *Run anyway*.
   - Browse and search mods with category/version/loader filters.
   - Install a mod into any instance in one click — the launcher picks the best
     matching version automatically.
+  - **Automatic dependencies** — installing a mod reads the jar's `depends`
+    metadata and fetches every missing dependency from Modrinth automatically,
+    recursively (dependencies of dependencies included). Fabric API module ids
+    like `fabric-rendering-v1` resolve to the Fabric API jar, a disabled copy
+    that already fits is enabled instead of re-downloaded, and an enabled copy
+    that is too old is replaced — the old jar is kept, disabled. Optional
+    `suggests` are respected and never auto-installed.
   - Install complete modpacks from `.mrpack` archives: files, configs and
     overrides, all hash-verified.
 - **Mod manager** — the Mods > *Installed* tab is a full manager for every
@@ -124,6 +131,7 @@ node scripts/verify-jdk.js        # automatic JDK installs (Adoptium)
 node scripts/verify-updater.js    # installer + self-update wiring
 node scripts/verify-update-notify.js # update card: changelog + remind later
 node scripts/verify-modmanager.js  # mod manager: deps, conflicts, updates
+node scripts/verify-mod-deps.js   # automatic dependency installs
 node scripts/verify-icon.js        # app icon packaging
 node scripts/verify-launch-fix.js  # JVM heap arguments
 node scripts/verify-fixes.js       # download pipeline
