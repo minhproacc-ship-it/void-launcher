@@ -15,7 +15,8 @@ function createMock() {
     launcherStatus: new Set(),
     modrinthProgress: new Set(),
     jdkProgress: new Set(),
-    updateStatus: new Set()
+    updateStatus: new Set(),
+    modsProgress: new Set()
   };
   const emit = (key, payload) => listeners[key].forEach((callback) => callback(payload));
   const delay = (ms) => new Promise((resolve) => setTimeout(resolve, ms));
@@ -58,8 +59,41 @@ function createMock() {
     mods: {
       'inst-vanilla': [],
       'inst-fabric': [
-        { file: 'fabric-api-0.92.2+1.20.1.jar', enabled: true, size: 2214000, modified: now - 86400000 },
-        { file: 'sodium-fabric-0.5.8+mc1.20.1.jar', enabled: true, size: 952000, modified: now - 86400000 }
+        {
+          file: 'fabric-api-0.92.2+1.20.1.jar',
+          enabled: true,
+          size: 2214000,
+          modified: now - 86400000,
+          meta: { loader: 'fabric', modId: 'fabric-api', modName: 'Fabric API', modVersion: '0.92.2+1.20.1', depends: {}, envClient: null }
+        },
+        {
+          file: 'sodium-fabric-0.5.8+mc1.20.1.jar',
+          enabled: true,
+          size: 952000,
+          modified: now - 86400000,
+          meta: { loader: 'fabric', modId: 'sodium', modName: 'Sodium', modVersion: '0.5.8+mc1.20.1', depends: { 'fabric-api': '*' }, envClient: null }
+        },
+        {
+          file: 'sodium-fabric-0.5.6+mc1.20.1.jar.disabled',
+          enabled: false,
+          size: 948000,
+          modified: now - 12 * 86400000,
+          meta: { loader: 'fabric', modId: 'sodium', modName: 'Sodium', modVersion: '0.5.6+mc1.20.1', depends: {}, envClient: null }
+        },
+        {
+          file: 'jei-fabric-1.20.1-15.3.0.4.jar',
+          enabled: true,
+          size: 584000,
+          modified: now - 2 * 86400000,
+          meta: { loader: 'fabric', modId: 'jei', modName: 'Just Enough Items (JEI)', modVersion: '15.3.0.4+1.20.1', depends: { 'fabric-api': '*', modmenu: '*' }, envClient: null }
+        },
+        {
+          file: 'journeymap-fabric-1.20.1-5.9.7.jar',
+          enabled: true,
+          size: 1890000,
+          modified: now - 3 * 86400000,
+          meta: { loader: 'fabric', modId: 'journeymap', modName: 'JourneyMap', modVersion: '5.9.7+1.20.1', depends: { 'fabric-api': '>=0.100.0' }, envClient: null }
+        }
       ],
       'inst-quilt': []
     }
@@ -130,25 +164,26 @@ function createMock() {
     }
   ];
 
-  // Self-update state: the browser preview pretends v1.0.8 just shipped so
+  // Self-update state: the browser preview pretends v1.0.9 just shipped so
   // the update notification card can be developed and screenshotted.
   let updateState = {
     status: 'available',
-    version: '1.0.8',
+    version: '1.0.9',
     notes: {
       added: [
-        'Update notification: a changelog card with Update now and Remind me later',
-        'Instance sorting on the home screen'
+        'Mod manager: enable/disable mods without deleting them',
+        'Dependency checks, incompatible-mod warnings and duplicate detection',
+        'Bulk mod updates from Modrinth'
       ],
-      changed: ['Downloads only start after you pick Update now (no more silent updates)'],
-      fixed: ['Modpack installs failing on fresh profiles', 'Titlebar drag overlapping the account button'],
-      removed: ['Legacy log4j workaround for Minecraft 1.12'],
+      changed: ['Mods > Installed tab is now a full manager with per-mod controls'],
+      fixed: [],
+      removed: [],
       other: []
     }
   };
 
   return {
-    version: '1.0.8 (browser preview)',
+    version: '1.0.9 (browser preview)',
     platform: null,
     window: { minimize() {}, maximize() {}, close() {} },
 
@@ -307,13 +342,27 @@ function createMock() {
       async installMod(instanceId, projectId) {
         const instance = state.instances.find((i) => i.id === instanceId);
         if (!instance) throw new Error('Instance not found.');
+        const hit = MOD_HITS.find((m) => m.projectId === projectId);
         emit('modrinthProgress', { type: 'mod', stage: 'search', detail: 'Finding a compatible version' });
         await delay(500);
         emit('modrinthProgress', { type: 'mod', stage: 'download', detail: `Downloading ${projectId}-3.jar` });
         await delay(900);
         state.mods[instanceId] = [
           ...(state.mods[instanceId] || []),
-          { file: `${projectId}-3.jar`, enabled: true, size: 850000, modified: Date.now() }
+          {
+            file: `${projectId}-3.jar`,
+            enabled: true,
+            size: 850000,
+            modified: Date.now(),
+            meta: {
+              loader: 'fabric',
+              modId: hit ? hit.slug : projectId,
+              modName: hit ? hit.title : projectId,
+              modVersion: '1.3.0+1.20.1',
+              depends: {},
+              envClient: null
+            }
+          }
         ];
         return { file: `${projectId}-3.jar`, version: '1.3.0+1.20.1' };
       },
@@ -360,6 +409,200 @@ function createMock() {
       onProgress(callback) {
         listeners.modrinthProgress.add(callback);
         return () => listeners.modrinthProgress.delete(callback);
+      }
+    },
+
+    mods: {
+      // Browser preview of the mod manager: the analysis is a small canned
+      // simulation of the real service so the Installed tab can be developed
+      // and screenshotted without Electron.
+      async analyze(instanceId) {
+        await delay(260);
+        const mods = (state.mods[instanceId] || []).map((mod) => ({
+          file: mod.file,
+          enabled: mod.enabled,
+          size: mod.size,
+          modified: mod.modified,
+          loader: mod.meta ? mod.meta.loader : null,
+          modId: mod.meta ? mod.meta.modId : null,
+          modName: mod.meta ? mod.meta.modName : null,
+          modVersion: mod.meta ? mod.meta.modVersion : null,
+          depends: mod.meta ? mod.meta.depends : {},
+          suggests: {},
+          breaks: {},
+          envClient: mod.meta ? mod.meta.envClient : null
+        }));
+
+        const enabledWithId = mods.filter((mod) => mod.enabled && mod.modId);
+        const has = (id) => enabledWithId.some((mod) => mod.modId === id);
+        const byId = (id) => mods.filter((mod) => mod.modId === id);
+        const issues = [];
+
+        for (const mod of enabledWithId) {
+          for (const [depId] of Object.entries(mod.depends || {})) {
+            if (depId === 'fabric-api' || depId === 'fabric') {
+              const provider = byId('fabric-api')[0];
+              if (provider && provider.modVersion === '0.92.2+1.20.1' && mod.modVersion === '5.9.7+1.20.1') {
+                issues.push({
+                  type: 'dependency-version',
+                  severity: 'error',
+                  file: mod.file,
+                  modId: mod.modId,
+                  depId: 'fabric-api',
+                  required: '>=0.100.0',
+                  found: provider.modVersion,
+                  message: `${mod.modName} requires fabric-api >=0.100.0 but ${provider.file} provides ${provider.modVersion}.`
+                });
+              }
+            } else if (!has(depId)) {
+              issues.push({
+                type: 'missing-dependency',
+                severity: 'error',
+                file: mod.file,
+                modId: mod.modId,
+                depId,
+                required: '*',
+                message: `${mod.modName} requires ${depId}, which is not installed.`
+              });
+            }
+          }
+        }
+
+        for (const mod of enabledWithId) {
+          if (mod.modId && byId(mod.modId).length > 1) {
+            const copies = byId(mod.modId);
+            const enabledCopies = copies.filter((entry) => entry.enabled);
+            if (enabledCopies.length > 1 && mod.file === enabledCopies[0].file) {
+              issues.push({
+                type: 'duplicate-mod',
+                severity: 'warning',
+                modId: mod.modId,
+                files: enabledCopies.map((entry) => entry.file),
+                message: `${enabledCopies.length} copies of ${mod.modName} are enabled at the same time — keep only one to avoid crashes.`
+              });
+            }
+          }
+        }
+        for (const modId of ['sodium']) {
+          const copies = byId(modId);
+          if (copies.length > 1 && copies.filter((entry) => entry.enabled).length === 1) {
+            issues.push({
+              type: 'duplicate-mod',
+              severity: 'info',
+              modId,
+              files: copies.map((entry) => entry.file),
+              message: `A disabled copy of ${copies[0].modName} also exists (harmless).`
+            });
+          }
+        }
+
+        issues.sort((a, b) => a.file.localeCompare(b.file));
+        const severityOrder = { error: 0, warning: 1, info: 2 };
+        issues.sort((a, b) => severityOrder[a.severity] - severityOrder[b.severity]);
+
+        return {
+          mods: mods.map((mod) => ({
+            ...mod,
+            issues: issues.filter((issue) => issue.file === mod.file || (issue.files || []).includes(mod.file)),
+            hasErrors: issues.some((issue) => issue.file === mod.file && issue.severity === 'error'),
+            hasWarnings: issues.some((issue) => issue.file === mod.file && issue.severity === 'warning')
+          })),
+          issues,
+          summary: {
+            total: mods.length,
+            enabledCount: mods.filter((mod) => mod.enabled).length,
+            disabledCount: mods.filter((mod) => !mod.enabled).length,
+            errors: issues.filter((issue) => issue.severity === 'error').length,
+            warnings: issues.filter((issue) => issue.severity === 'warning').length,
+            infos: issues.filter((issue) => issue.severity === 'info').length
+          }
+        };
+      },
+
+      async setEnabled(instanceId, file, enabled) {
+        const list = state.mods[instanceId] || [];
+        const mod = list.find((entry) => entry.file === file);
+        if (!mod) throw new Error('Mod not found.');
+        if (enabled === mod.enabled) return { file, enabled, unchanged: true };
+        mod.enabled = Boolean(enabled);
+        mod.file = enabled ? mod.file.replace(/\.disabled$/i, '') : `${mod.file}.disabled`;
+        return { file: mod.file, enabled: mod.enabled };
+      },
+
+      async checkUpdates(instanceId) {
+        await delay(700);
+        const updates = {
+          'fabric-api-0.92.2+1.20.1.jar': { projectId: 'mod-fabric-api', title: 'Fabric API', currentVersion: '0.92.2+1.20.1', newVersion: '0.116.9+1.20.1', projectUrl: 'https://modrinth.com/mod/fabric-api' },
+          'sodium-fabric-0.5.8+mc1.20.1.jar': { projectId: 'mod-sodium', title: 'Sodium', currentVersion: '0.5.8+mc1.20.1', newVersion: 'mc1.20.1-0.5.13-fabric', projectUrl: 'https://modrinth.com/mod/sodium' },
+          'sodium-fabric-0.5.6+mc1.20.1.jar.disabled': { projectId: 'mod-sodium', title: 'Sodium', currentVersion: '0.5.6+mc1.20.1', newVersion: 'mc1.20.1-0.5.13-fabric', projectUrl: 'https://modrinth.com/mod/sodium' }
+        };
+        const entries = (state.mods[instanceId] || []).map((mod) => {
+          const hit = updates[mod.file];
+          if (!hit) {
+            return { file: mod.file, enabled: mod.enabled, modId: mod.meta?.modId || null, modName: mod.meta?.modName || mod.file, status: 'not-on-modrinth' };
+          }
+          return {
+            file: mod.file,
+            enabled: mod.enabled,
+            modId: mod.meta?.modId || null,
+            modName: mod.meta?.modName || mod.file,
+            status: 'update',
+            projectId: hit.projectId,
+            projectUrl: hit.projectUrl,
+            title: hit.title,
+            currentVersion: hit.currentVersion,
+            newVersion: hit.newVersion,
+            changelog: 'Update to the latest build for better performance and compatibility.'
+          };
+        });
+        const sodiums = entries.filter((entry) => entry.projectId === 'mod-sodium');
+        const duplicates = [];
+        if (sodiums.length === 2 && sodiums.filter((entry) => entry.enabled).length === 1) {
+          duplicates.push({
+            type: 'duplicate-mod',
+            severity: 'info',
+            projectId: 'mod-sodium',
+            title: 'Sodium',
+            files: sodiums.map((entry) => entry.file),
+            message: 'A disabled copy of Sodium also exists (harmless).'
+          });
+        }
+        return { entries, duplicates, checkedAt: new Date().toISOString() };
+      },
+
+      async update(instanceId, files) {
+        const wanted = new Set(files);
+        const list = state.mods[instanceId] || [];
+        const targets = list.filter((mod) => wanted.has(mod.file));
+        const newVersions = {
+          'fabric-api-0.92.2+1.20.1.jar': ['fabric-api-0.116.9+1.20.1.jar', '0.116.9+1.20.1'],
+          'sodium-fabric-0.5.8+mc1.20.1.jar': ['sodium-fabric-0.5.13+mc1.20.1.jar', '0.5.13+mc1.20.1'],
+          'sodium-fabric-0.5.6+mc1.20.1.jar.disabled': ['sodium-fabric-0.5.13+mc1.20.1.jar.disabled', '0.5.13+mc1.20.1']
+        };
+        const results = [];
+        let done = 0;
+        for (const mod of targets) {
+          emit('modsProgress', { done, total: targets.length, detail: `Downloading ${mod.file}...`, percent: Math.round((done / targets.length) * 100) });
+          await delay(700);
+          const hit = newVersions[mod.file];
+          if (hit) {
+            mod.file = hit[0];
+            mod.size = mod.size + 24000;
+            mod.modified = Date.now();
+            if (mod.meta) mod.meta.modVersion = hit[1];
+            results.push({ file: mod.file, status: 'updated', to: hit[1] });
+          } else {
+            results.push({ file: mod.file, status: 'latest' });
+          }
+          done += 1;
+        }
+        emit('modsProgress', { done: targets.length, total: targets.length, detail: 'Updates complete', percent: 100 });
+        return { ok: true, updated: results.filter((entry) => entry.status === 'updated').length, results };
+      },
+
+      onProgress(callback) {
+        listeners.modsProgress.add(callback);
+        return () => listeners.modsProgress.delete(callback);
       }
     },
 
@@ -518,7 +761,7 @@ function createMock() {
     },
 
     updates: {
-      // Browser preview: pretend v1.0.8 just shipped so the update card
+      // Browser preview: pretend v1.0.9 just shipped so the update card
       // (Update now / Remind me later) can be previewed without Electron.
       async check() {
         emit('updateStatus', updateState);
@@ -533,12 +776,12 @@ function createMock() {
           emit('updateStatus', updateState);
         }
         await delay(550);
-        updateState = { status: 'ready', version: '1.0.8' };
+        updateState = { status: 'ready', version: '1.0.9' };
         emit('updateStatus', updateState);
         return { ok: true };
       },
       async snooze(version) {
-        updateState = { status: 'snoozed', version: version || '1.0.8' };
+        updateState = { status: 'snoozed', version: version || '1.0.9' };
         emit('updateStatus', updateState);
         return { ok: true };
       },
