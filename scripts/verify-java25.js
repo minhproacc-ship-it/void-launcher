@@ -71,16 +71,16 @@ async function main() {
   console.log('\n[1] static wiring');
 
   const pkg = JSON.parse(read('package.json'));
-  check('package.json version is 1.0.9', pkg.version === '1.0.9', `got ${pkg.version}`);
+  check('package.json version is 1.0.10', pkg.version === '1.0.10', `got ${pkg.version}`);
 
   const launcherJs = read('src/main/services/launcher.js');
   check(
-    "launcher.js declares LAUNCHER_VERSION 1.0.9",
-    launcherJs.includes("LAUNCHER_VERSION = '1.0.9'")
+    "launcher.js declares LAUNCHER_VERSION 1.0.10",
+    launcherJs.includes("LAUNCHER_VERSION = '1.0.10'")
   );
   check(
     'launcher.js maps year-based IDs (26.1+) onto Java 25',
-    /\/\^\\d\{2\}\\\.\/\.test\(id\)/.test(launcherJs) &&
+    /\/\^\\d\{2\\}\\.\/.test(id)/.test(launcherJs) &&
       /return 25; \/\/ year-based scheme/.test(launcherJs)
   );
   check(
@@ -163,7 +163,7 @@ async function main() {
 
   const launcher = require(path.join(ROOT, 'src/main/services/launcher.js'));
 
-  check('launcher exports LAUNCHER_VERSION 1.0.9', launcher.LAUNCHER_VERSION === '1.0.9');
+  check('launcher exports LAUNCHER_VERSION 1.0.10', launcher.LAUNCHER_VERSION === '1.0.10');
 
   // --- requiredJavaMajor: static table (fallback path) ---
   const staticCases = [
