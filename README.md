@@ -42,6 +42,23 @@ click *More info* → *Run anyway*.
     matching version automatically.
   - Install complete modpacks from `.mrpack` archives: files, configs and
     overrides, all hash-verified.
+- **Mod manager** — the Mods > *Installed* tab is a full manager for every
+  jar in the instance's `mods/` folder:
+  - **Enable / disable mods without deleting them** — a toggle renames
+    `x.jar` ↔ `x.jar.disabled`, so the file stays on disk and loaders skip
+    disabled jars.
+  - **Dependency checks** — every installed jar's metadata
+    (`fabric.mod.json` / `quilt.mod.json`) is parsed and required dependencies
+    are verified: missing mods and version conflicts are reported per mod.
+  - **Incompatible-mod warnings** — Minecraft/loader/Java version mismatches,
+    `breaks` conflicts between mods, Forge jars on Fabric/Quilt instances and
+    server-only mods are flagged before you launch.
+  - **Duplicate detection** — two enabled copies of the same mod id (or the
+    same Modrinth project) are called out so you can keep just one.
+  - **Bulk updates** — every jar is matched against Modrinth by SHA-1;
+    *Check for updates* lists what is outdated and *Update all (N)* replaces
+    them with the latest version for your instance's Minecraft version and
+    loader, keeping the enabled/disabled state.
 - **Instance manager** — create, duplicate, delete and open instances; each has
   its own `mods/`, `config/`, `saves/`, `resourcepacks/` and `shaderpacks/`
   folders, plus per-instance RAM and JVM args.
@@ -106,6 +123,7 @@ node scripts/verify-java25.js    # Java 25 + per-instance Java selection
 node scripts/verify-jdk.js        # automatic JDK installs (Adoptium)
 node scripts/verify-updater.js    # installer + self-update wiring
 node scripts/verify-update-notify.js # update card: changelog + remind later
+node scripts/verify-modmanager.js  # mod manager: deps, conflicts, updates
 node scripts/verify-icon.js        # app icon packaging
 node scripts/verify-launch-fix.js  # JVM heap arguments
 node scripts/verify-fixes.js       # download pipeline
@@ -130,6 +148,7 @@ void-launcher/
 │   │       ├── fabric.js         # Fabric/Quilt loader profiles
 │   │       ├── modrinth.js       # search, mod install, .mrpack install
 │   │       ├── instances.js      # instance CRUD + mods folder
+│   │       ├── modmanager.js     # enable/disable, deps, conflicts, updates
 │   │       ├── jdk.js            # managed Temurin runtimes (Adoptium)
 │   │       └── launcher.js       # Java detection, JVM args, game spawn
 │   └── renderer/                 # React UI
