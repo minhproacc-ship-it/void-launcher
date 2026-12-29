@@ -214,7 +214,7 @@ async function installModpack(projectId, versionId, onProgress) {
   if (!version) throw new Error('Modpack version not found.');
 
   const file = primaryFile(version);
-  if (!file || !\.mrpack$/i.test(file.filename)) {
+  if (!file || !/\.mrpack$/i.test(file.filename)) {
     throw new Error('This modpack version has no .mrpack download.');
   }
 
