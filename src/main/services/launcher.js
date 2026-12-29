@@ -13,7 +13,7 @@ const paths = require('./paths');
 const jdk = require('./jdk');
 
 const LAUNCHER_NAME = 'VoidLauncher';
-const LAUNCHER_VERSION = '1.0.8';
+const LAUNCHER_VERSION = '1.0.9';
 
 // Progress weights per stage (percent of the total progress bar).
 const STAGE_WEIGHTS = {
@@ -318,6 +318,7 @@ function buildArgv({
 
   const jvmEntries =
     (mergedJson.arguments && mergedJson.arguments.jvm) || DEFAULT_JVM_ARGS;
+
   const jvmArgs = substitute(flattenArgs(jvmEntries, features), values);
 
   let gameEntries;
