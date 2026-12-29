@@ -25,6 +25,27 @@ const SORTS = [
   { id: 'follows', label: 'Follows' }
 ];
 
+function issueIcon(severity) {
+  if (severity === 'error') return 'alert';
+  if (severity === 'warning') return 'alert';
+  return 'info';
+}
+
+function IssueRow({ issue }) {
+  const cls =
+    issue.severity === 'error'
+      ? 'issue-error'
+      : issue.severity === 'warning'
+        ? 'issue-warning'
+        : 'issue-info';
+  return (
+    <div className={`issue ${cls}`}>
+      <Icon name={issueIcon(issue.severity)} size={14} />
+      <span>{issue.message}</span>
+    </div>
+  );
+}
+
 export default function ModsView({ instances, selected, onSelect, pushToast, onOpenDir }) {
   const [tab, setTab] = useState('browse');
   const [query, setQuery] = useState('');
@@ -34,8 +55,14 @@ export default function ModsView({ instances, selected, onSelect, pushToast, onO
   const [total, setTotal] = useState(0);
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState(null);
-  const [installed, setInstalled] = useState([]);
   const [installingId, setInstallingId] = useState(null);
+
+  // Mod manager state (Installed tab).
+  const [report, setReport] = useState(null);
+  const [updates, setUpdates] = useState(null);
+  const [checkingUpdates, setCheckingUpdates] = useState(false);
+  const [updating, setUpdating] = useState(false);
+  const [progress, setProgress] = useState(null);
 
   const loaderFilter = selected && selected.loader !== 'vanilla' ? selected.loader : null;
 
@@ -69,21 +96,33 @@ export default function ModsView({ instances, selected, onSelect, pushToast, onO
     return () => clearTimeout(timer);
   }, [runSearch]);
 
-  const refreshInstalled = useCallback(async () => {
+  const refresh = useCallback(async () => {
     if (!selected) {
-      setInstalled([]);
+      setReport(null);
+      setUpdates(null);
       return;
     }
     try {
-      setInstalled(await api.instances.mods(selected.id));
+      setReport(await api.mods.analyze(selected.id));
     } catch {
-      setInstalled([]);
+      setReport(null);
     }
   }, [selected]);
 
   useEffect(() => {
-    refreshInstalled();
-  }, [refreshInstalled]);
+    refresh();
+    setUpdates(null);
+  }, [refresh]);
+
+  useEffect(() => api.mods.onProgress(setProgress), []);
+
+  const installed = report ? report.mods : [];
+  const issues = [...(report ? report.issues : []), ...(updates ? updates.duplicates : [])];
+  const updateEntries = updates ? updates.entries : [];
+  const updateCount = updateEntries.filter((entry) => entry.status === 'update').length;
+  const filesToUpdate = updateEntries.filter((entry) => entry.status === 'update').map((entry) => entry.file);
+
+  const updateFor = (file) => updateEntries.find((entry) => entry.file === file) || null;
 
   const handleInstall = async (hit) => {
     if (!selected) return;
@@ -94,7 +133,7 @@ export default function ModsView({ instances, selected, onSelect, pushToast, onO
       setResults((list) =>
         list.map((item) => (item.projectId === hit.projectId ? { ...item, installed: true } : item))
       );
-      refreshInstalled();
+      refresh();
     } catch (err) {
       pushToast('error', 'Install failed', err.message);
     } finally {
@@ -102,14 +141,67 @@ export default function ModsView({ instances, selected, onSelect, pushToast, onO
     }
   };
 
-  const handleRemove = async (file) => {
+  const handleRemove = async (mod) => {
     if (!selected) return;
     try {
-      await api.modrinth.removeMod(selected.id, file);
-      pushToast('info', 'Mod removed', file);
-      refreshInstalled();
+      await api.modrinth.removeMod(selected.id, mod.file);
+      pushToast('info', 'Mod removed', mod.modName || mod.file);
+      refresh();
+      setUpdates(null);
     } catch (err) {
       pushToast('error', 'Could not remove mod', err.message);
+    }
+  };
+
+  const handleToggle = async (mod) => {
+    if (!selected) return;
+    try {
+      await api.mods.setEnabled(selected.id, mod.file, !mod.enabled);
+      pushToast(
+        mod.enabled ? 'info' : 'success',
+        mod.enabled ? 'Mod disabled' : 'Mod enabled',
+        mod.modName || mod.file
+      );
+      await refresh();
+      setUpdates(null);
+    } catch (err) {
+      pushToast('error', 'Could not toggle mod', err.message);
+    }
+  };
+
+  const handleCheckUpdates = async () => {
+    if (!selected) return;
+    setCheckingUpdates(true);
+    try {
+      const result = await api.mods.checkUpdates(selected.id);
+      setUpdates(result);
+      const count = result.entries.filter((entry) => entry.status === 'update').length;
+      if (count === 0) {
+        pushToast('success', 'Mods are up to date', 'Every mod is already at its latest version for this instance.');
+      } else {
+        pushToast('info', `${count} update${count === 1 ? '' : 's'} available`, 'Pick Update all or update mods one by one.');
+      }
+    } catch (err) {
+      pushToast('error', 'Update check failed', err.message);
+    } finally {
+      setCheckingUpdates(false);
+    }
+  };
+
+  const handleUpdate = async (files) => {
+    if (!selected || !files.length) return;
+    setUpdating(true);
+    try {
+      const result = await api.mods.update(selected.id, files);
+      if (result && result.ok === false) throw new Error(result.error || 'Unknown error');
+      const count = result ? result.updated : 0;
+      pushToast('success', 'Mods updated', `${count} mod${count === 1 ? '' : 's'} now on the latest version.`);
+      await refresh();
+      setUpdates(null);
+    } catch (err) {
+      pushToast('error', 'Update failed', err.message);
+    } finally {
+      setUpdating(false);
     }
   };
 
@@ -118,7 +210,7 @@ export default function ModsView({ instances, selected, onSelect, pushToast, onO
       <div className="view-head">
         <div>
           <h2 className="view-title">Mods</h2>
-          <p className="view-sub">Install mods from Modrinth into your instances.</p>
+          <p className="view-sub">Install mods from Modrinth and manage them per instance.</p>
         </div>
         {instances.length > 0 && (
           <label className="field field-inline">
@@ -284,37 +376,142 @@ export default function ModsView({ instances, selected, onSelect, pushToast, onO
           </div>
         </>
       ) : (
-        <div className="installed-list">
-          {installed.length === 0 ? (
-            <div className="empty-state">
-              <div className="empty-icon">
-                <Icon name="cube" size={24} />
+        <div className="mod-manager">
+          <div className="manager-toolbar">
+            <button
+              type="button"
+              className="btn btn-ghost btn-small"
+              onClick={handleCheckUpdates}
+              disabled={checkingUpdates || updating || installed.length === 0}
+            >
+              {checkingUpdates ? <span className="spinner" /> : <Icon name="refresh" size={13} />}
+              {checkingUpdates ? 'Checking...' : 'Check for updates'}
+            </button>
+            {updateCount > 0 && (
+              <button
+                type="button"
+                className="btn btn-primary btn-small"
+                onClick={() => handleUpdate(filesToUpdate)}
+                disabled={updating}
+                title={`Update ${updateCount} mod${updateCount === 1 ? '' : 's'} to their latest version`}
+              >
+                {updating ? <span className="spinner" /> : <Icon name="download" size={13} />}
+                Update all ({updateCount})
+              </button>
+            )}
+            {updating && progress && (
+              <span className="manager-progress">
+                {progress.detail}
+                {progress.percent != null ? ` · ${progress.percent}%` : ''}
+              </span>
+            )}
+            {report && installed.length > 0 && (
+              <span className="manager-summary">
+                {report.summary.enabledCount} enabled · {report.summary.disabledCount} disabled
+                {issues.length > 0
+                  ? ` · ${issues.filter((issue) => issue.severity === 'error').length} error${
+                      issues.filter((issue) => issue.severity === 'error').length === 1 ? '' : 's'
+                    }`
+                  : ''}
+              </span>
+            )}
+          </div>
+
+          {report && issues.length > 0 && (
+            <div className="issue-panel">
+              <div className="issue-panel-head">
+                <Icon name="alert" size={15} />
+                <span>
+                  {report.summary.errors > 0 &&
+                    `${report.summary.errors} error${report.summary.errors === 1 ? '' : 's'}`}
+                  {report.summary.errors > 0 && report.summary.warnings > 0 && ' · '}
+                  {report.summary.warnings > 0 &&
+                    `${report.summary.warnings} warning${report.summary.warnings === 1 ? '' : 's'}`}
+                  {report.summary.errors === 0 && report.summary.warnings === 0 && 'Notes'}
+                </span>
               </div>
-              <h3>No mods installed</h3>
-              <p>Switch to the Browse tab to install mods into this instance.</p>
+              <div className="issue-list">
+                {issues.slice(0, 10).map((issue, index) => (
+                  <IssueRow key={index} issue={issue} />
+                ))}
+              </div>
             </div>
-          ) : (
-            installed.map((mod) => (
-              <div key={mod.file} className="installed-row">
-                <Icon name="cube" size={16} />
-                <span className="installed-name" title={mod.file}>
-                  {mod.file}
-                </span>
-                <span className="installed-size">{formatBytes(mod.size)}</span>
-                <span className={`badge ${mod.enabled ? 'badge-ok' : 'badge-muted'}`}>
-                  {mod.enabled ? 'Enabled' : 'Disabled'}
-                </span>
-                <button
-                  type="button"
-                  className="icon-btn icon-btn-danger"
-                  title="Remove mod"
-                  onClick={() => handleRemove(mod.file)}
-                >
-                  <Icon name="trash" size={15} />
-                </button>
-              </div>
-            ))
           )}
+
+          <div className="installed-list">
+            {installed.length === 0 ? (
+              <div className="empty-state">
+                <div className="empty-icon">
+                  <Icon name="cube" size={24} />
+                </div>
+                <h3>No mods installed</h3>
+                <p>Switch to the Browse tab to install mods into this instance.</p>
+              </div>
+            ) : (
+              installed.map((mod) => {
+                const updateEntry = updateFor(mod.file);
+                return (
+                  <div key={mod.file} className={`installed-row ${mod.enabled ? '' : 'row-disabled'}`}>
+                    <button
+                      type="button"
+                      className={`switch ${mod.enabled ? 'on' : ''}`}
+                      role="switch"
+                      aria-checked={mod.enabled}
+                      onClick={() => handleToggle(mod)}
+                      title={mod.enabled ? 'Disable (keeps the file)' : 'Enable this mod'}
+                    >
+                      <span className="switch-knob" />
+                    </button>
+                    <div className="mod-meta">
+                      <span className="installed-name" title={mod.file}>
+                        {mod.modName || mod.file}
+                      </span>
+                      <span className="mod-sub">
+                        {mod.modId ? `${mod.modId} · ${mod.modVersion || 'unknown version'}` : 'no metadata'}
+                        {mod.loader ? ` · ${mod.loader}` : ''} · {formatBytes(mod.size)}
+                      </span>
+                    </div>
+                    {mod.issues && mod.issues.length > 0 && (
+                      <span className={`badge ${mod.hasErrors ? 'badge-error' : mod.hasWarnings ? 'badge-warn' : 'badge-muted'}`}>
+                        <Icon name={issueIcon(mod.hasErrors ? 'error' : mod.hasWarnings ? 'warning' : 'info')} size={11} />
+                        {mod.issues.length}
+                      </span>
+                    )}
+                    {updateEntry && updateEntry.status === 'update' && (
+                      <button
+                        type="button"
+                        className="btn btn-ghost btn-small"
+                        onClick={() => handleUpdate([mod.file])}
+                        disabled={updating}
+                        title={`Update ${updateEntry.title || ''} to ${updateEntry.newVersion || 'the latest version'}`}
+                      >
+                        <Icon name="download" size={13} />
+                        Update
+                      </button>
+                    )}
+                    {updateEntry && updateEntry.status === 'latest' && (
+                      <span className="badge badge-ok" title={updateEntry.currentVersion || ''}>
+                        Up to date
+                      </span>
+                    )}
+                    {updateEntry && updateEntry.status === 'update' && updateEntry.newVersion && (
+                      <span className="badge badge-update" title={`New version: ${updateEntry.newVersion}`}>
+                        {updateEntry.newVersion}
+                      </span>
+                    )}
+                    <button
+                      type="button"
+                      className="icon-btn icon-btn-danger"
+                      title="Remove mod"
+                      onClick={() => handleRemove(mod)}
+                    >
+                      <Icon name="trash" size={15} />
+                    </button>
+                  </div>
+                );
+              })
+            )}
+          </div>
         </div>
       )}
     </div>
