@@ -12,6 +12,7 @@ const launcher = require('./services/launcher');
 const updater = require('./services/updater');
 const jdk = require('./services/jdk');
 const modmanager = require('./services/modmanager');
+const moddeps = require('./services/moddeps');
 
 /**
  * Registers every IPC channel. `getWindow()` resolves to the BrowserWindow
@@ -71,8 +72,10 @@ function registerIpc(getWindow) {
   ipcMain.handle('modrinth:versions', (_e, projectId, filters) =>
     modrinth.getVersions(projectId, filters)
   );
+  // v1.0.10: installing a mod automatically resolves + downloads its required
+  // dependencies (recursively) before the result reaches the renderer.
   ipcMain.handle('modrinth:installMod', (_e, instanceId, projectId) =>
-    modrinth.installMod(instanceId, projectId, (progress) => emit('modrinth:progress', progress))
+    moddeps.installModWithDependencies(instanceId, projectId, (progress) => emit('modrinth:progress', progress))
   );
   ipcMain.handle('modrinth:removeMod', (_e, instanceId, file) => instances.removeMod(instanceId, file));
   ipcMain.handle('modrinth:modpackVersions', (_e, projectId) => modrinth.getModpackVersions(projectId));

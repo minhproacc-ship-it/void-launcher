@@ -824,5 +824,7 @@ module.exports = {
   readModMetadata,
   versionInRange,
   compareVersions,
-  minJavaMajor
+  minJavaMajor,
+  sameModId,
+  aliasesOf
 };
