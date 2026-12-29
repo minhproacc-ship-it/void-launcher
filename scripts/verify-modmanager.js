@@ -346,12 +346,12 @@ async function main() {
 
   const preload = read('src/main/preload.js');
   check('preload exposes the mods bridge', ['analyze:', 'setEnabled:', 'checkUpdates:', 'update:', 'onProgress:'].every((fragment) => preload.includes(`mods: ${fragment}`) || preload.includes(fragment)));
-  check('preload LAUNCHER_VERSION is 1.0.11', preload.includes("LAUNCHER_VERSION = '1.0.11'"));
+  check('preload LAUNCHER_VERSION is 1.0.12', preload.includes("LAUNCHER_VERSION = '1.0.12'"));
 
   const apiMock = read('src/renderer/lib/api.js');
   check('mock api has mods namespace', apiMock.includes('mods: {') && apiMock.includes('modsProgress'));
   check('mock analyze returns issues + summary', apiMock.includes('missing-dependency') && apiMock.includes('enabledCount'));
-  check('mock version bumped', apiMock.includes("'1.0.11 (browser preview)'"));
+  check('mock version bumped', apiMock.includes("'1.0.12 (browser preview)'"));
 
   const modsView = read('src/renderer/components/ModsView.jsx');
   check('ModsView uses api.mods.analyze', modsView.includes('api.mods.analyze'));
@@ -367,8 +367,8 @@ async function main() {
   check('README lists verify-modmanager', readme.includes('verify-modmanager.js'));
 
   const pkg = JSON.parse(read('package.json'));
-  check('package.json version is 1.0.11', pkg.version === '1.0.11', `got ${pkg.version}`);
-  check('launcher.js + download.js version strings', read('src/main/services/launcher.js').includes("'1.0.11'") && read('src/main/services/download.js').includes('VoidLauncher/1.0.11'));
+  check('package.json version is 1.0.12', pkg.version === '1.0.12', `got ${pkg.version}`);
+  check('launcher.js + download.js version strings', read('src/main/services/launcher.js').includes("'1.0.12'") && read('src/main/services/download.js').includes('VoidLauncher/1.0.12'));
 
   console.log(`\n${passed} passed, ${failed} failed`);
   process.exit(failed ? 1 : 0);
