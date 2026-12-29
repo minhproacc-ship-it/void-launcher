@@ -21,7 +21,9 @@ const ICON_COLORS = [
   '#a78bfa'
 ];
 
-const LOADERS = ['vanilla', 'fabric', 'quilt'];
+// v1.0.12: forge + neoforge join the club; their installers run at first
+// launch (see services/forge.js).
+const LOADERS = ['vanilla', 'fabric', 'quilt', 'forge', 'neoforge'];
 
 async function loadIndex() {
   const data = await readJson(INDEX_FILE, { instances: [] });

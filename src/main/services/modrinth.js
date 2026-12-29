@@ -214,7 +214,7 @@ async function installModpack(projectId, versionId, onProgress) {
   if (!version) throw new Error('Modpack version not found.');
 
   const file = primaryFile(version);
-  if (!file || !/\.mrpack$/i.test(file.filename)) {
+  if (!file || !\.mrpack$/i.test(file.filename)) {
     throw new Error('This modpack version has no .mrpack download.');
   }
 
@@ -244,21 +244,30 @@ async function installModpack(projectId, versionId, onProgress) {
   const mcVersion = dependencies.minecraft;
   if (!mcVersion) throw new Error('The modpack index has no Minecraft version.');
 
+  // v1.0.12: .mrpack packs pin their loader through these dependency keys
+  // ("forge": "47.4.32", "neoforge": "21.1.269"). The 1.20.1 NeoForge line
+  // kept Forge-style ids, and some packs ship the "<mc>-" prefix, so strip
+  // it — the forge service handles both shapes.
   const loader = dependencies['fabric-loader']
     ? 'fabric'
     : dependencies['quilt-loader']
       ? 'quilt'
-      : dependencies.forge
-        ? 'forge'
-        : 'vanilla';
-  if (loader === 'forge') {
-    await fs.promises.rm(extractDir, { recursive: true, force: true });
-    throw new Error(
-      'Forge modpacks are not supported yet. Fabric and Quilt modpacks install fine.'
-    );
-  }
-  const loaderVersion =
-    dependencies['fabric-loader'] || dependencies['quilt-loader'] || null;
+      : dependencies.neoforge
+        ? 'neoforge'
+        : dependencies.forge
+          ? 'forge'
+          : 'vanilla';
+  const rawLoaderVersion =
+    dependencies['fabric-loader'] ||
+    dependencies['quilt-loader'] ||
+    dependencies.neoforge ||
+    dependencies.forge ||
+    null;
+  const loaderVersion = rawLoaderVersion
+    ? String(rawLoaderVersion).startsWith(`${mcVersion}-`)
+      ? String(rawLoaderVersion).slice(mcVersion.length + 1)
+      : String(rawLoaderVersion)
+    : null;
 
   const packName = String(index.name || version.name || 'Modpack').trim().slice(0, 40);
 
