@@ -71,17 +71,19 @@ async function main() {
   console.log('\n[1] static wiring');
 
   const pkg = JSON.parse(read('package.json'));
-  check('package.json version is 1.0.10', pkg.version === '1.0.10', `got ${pkg.version}`);
+  check('package.json version is 1.0.11', pkg.version === '1.0.11', `got ${pkg.version}`);
 
   const launcherJs = read('src/main/services/launcher.js');
   check(
-    "launcher.js declares LAUNCHER_VERSION 1.0.10",
-    launcherJs.includes("LAUNCHER_VERSION = '1.0.10'")
+    "launcher.js declares LAUNCHER_VERSION 1.0.11",
+    launcherJs.includes("LAUNCHER_VERSION = '1.0.11'")
   );
   check(
     'launcher.js maps year-based IDs (26.1+) onto Java 25',
-    /\/^\\d{2}\\./.test(id)/.test(launcherJs) &&
-      /return 25; \/\/ year-based scheme/.test(launcherJs)
+    // string-includes keeps the check byte-safe (the previous nested-regex
+    // form was pushed with lost escapes and did not even parse)
+    launcherJs.includes('/^\\d{2}\\./.test(id)') &&
+      launcherJs.includes('return 25; // year-based scheme')
   );
   check(
     'launcher.js keeps the classic 1.x era table (8/16/17/21)',
@@ -163,7 +165,7 @@ async function main() {
 
   const launcher = require(path.join(ROOT, 'src/main/services/launcher.js'));
 
-  check('launcher exports LAUNCHER_VERSION 1.0.10', launcher.LAUNCHER_VERSION === '1.0.10');
+  check('launcher exports LAUNCHER_VERSION 1.0.11', launcher.LAUNCHER_VERSION === '1.0.11');
 
   // --- requiredJavaMajor: static table (fallback path) ---
   const staticCases = [
