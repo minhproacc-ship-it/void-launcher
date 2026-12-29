@@ -1,8 +1,8 @@
 {
   "name": "void-launcher",
   "productName": "Void Launcher",
-  "version": "1.0.10",
-  "description": "A sleek, modern Minecraft launcher with offline accounts, instance management and one-click Modrinth mod & modpack installs.",
+  "version": "1.0.11",
+  "description": "A sleek, modern Minecraft launcher with offline accounts, instance management and one-click Modrinth mod, modpack, resource pack & shader installs.",
   "author": {
     "name": "Minhlords",
     "url": "https://github.com/minhproacc-ship-it"

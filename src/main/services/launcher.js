@@ -13,7 +13,7 @@ const paths = require('./paths');
 const jdk = require('./jdk');
 
 const LAUNCHER_NAME = 'VoidLauncher';
-const LAUNCHER_VERSION = '1.0.9';
+const LAUNCHER_VERSION = '1.0.11';
 
 // Progress weights per stage (percent of the total progress bar).
 const STAGE_WEIGHTS = {
