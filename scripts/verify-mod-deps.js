@@ -437,12 +437,12 @@ async function main() {
   check('moddeps caps installs and depth', moddepsSrc.includes('MAX_AUTO_INSTALLS = 30') && moddepsSrc.includes('MAX_DEPTH = 8'));
 
   const preload = read('src/main/preload.js');
-  check("preload LAUNCHER_VERSION is 1.0.10", preload.includes("LAUNCHER_VERSION = '1.0.10'"));
+  check("preload LAUNCHER_VERSION is 1.0.11", preload.includes("LAUNCHER_VERSION = '1.0.11'"));
 
   const apiMock = read('src/renderer/lib/api.js');
   check('mock installMod returns dependencies + skipped + failed', apiMock.includes('dependencies, skipped, failed'));
   check('mock simulates the iris -> sodium -> fabric-api chain', apiMock.includes("'sodium'") && apiMock.includes("'fabric-api'") && apiMock.includes('Downloading dependency'));
-  check('mock version bumped', apiMock.includes("'1.0.10 (browser preview)'"));
+  check('mock version bumped', apiMock.includes("'1.0.11 (browser preview)'"));
 
   const modsView = read('src/renderer/components/ModsView.jsx');
   check('ModsView toasts the added dependencies', modsView.includes('Dependencies added') && modsView.includes('result.dependencies'));
@@ -453,8 +453,8 @@ async function main() {
   check('README lists verify-mod-deps', readme.includes('verify-mod-deps.js'));
 
   const pkg = JSON.parse(read('package.json'));
-  check('package.json version is 1.0.10', pkg.version === '1.0.10', `got ${pkg.version}`);
-  check('launcher.js + download.js version strings', read('src/main/services/launcher.js').includes("'1.0.10'") && read('src/main/services/download.js').includes('VoidLauncher/1.0.10'));
+  check('package.json version is 1.0.11', pkg.version === '1.0.11', `got ${pkg.version}`);
+  check('launcher.js + download.js version strings', read('src/main/services/launcher.js').includes("'1.0.11'") && read('src/main/services/download.js').includes('VoidLauncher/1.0.11'));
 
   console.log(`\n${passed} passed, ${failed} failed`);
   process.exit(failed ? 1 : 0);
