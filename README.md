@@ -1,7 +1,7 @@
 # Void Launcher
 
 A sleek, modern Minecraft launcher with a Lunar-inspired interface, built-in offline
-accounts, instance management and one-click Modrinth mod & modpack installs.
+accounts, instance management and one-click Modrinth mod, modpack, resource pack & shader installs.
 
 Void Launcher is built with **Electron + React + Vite** and talks directly to the
 official Mojang version manifest, the Fabric/Quilt meta servers and the public
@@ -66,6 +66,22 @@ click *More info* → *Run anyway*.
     *Check for updates* lists what is outdated and *Update all (N)* replaces
     them with the latest version for your instance's Minecraft version and
     loader, keeping the enabled/disabled state.
+- **Resource pack & shader browser** — the Packs view browses both catalogs
+  from Modrinth with the same ease as mods:
+  - Browse and search with Minecraft-version and category filters (resolution
+    for resource packs, performance for shaders), sorted by relevance,
+    downloads, follows or newest.
+  - **Image previews** — every card shows the pack's artwork and the detail
+    modal displays the full screenshot gallery.
+  - **One-click install** — the launcher picks the version that matches your
+    instance's Minecraft version and drops the `.zip` into `resourcepacks/`
+    or `shaderpacks/` (SHA-1 verified); the version picker in the detail modal
+    lets you grab a specific version instead.
+  - **Version management & updates** — the *Installed* tab lists every pack
+  in both folders, identifies the project behind each `.zip` by SHA-1 (even
+  hand-dropped files), and *Check for updates* + *Update all* keep them
+  current; vanilla instances get a heads-up that shaders need a loader like
+  Iris first.
 - **Instance manager** — create, duplicate, delete and open instances; each has
   its own `mods/`, `config/`, `saves/`, `resourcepacks/` and `shaderpacks/`
   folders, plus per-instance RAM and JVM args.
@@ -132,6 +148,7 @@ node scripts/verify-updater.js    # installer + self-update wiring
 node scripts/verify-update-notify.js # update card: changelog + remind later
 node scripts/verify-modmanager.js  # mod manager: deps, conflicts, updates
 node scripts/verify-mod-deps.js   # automatic dependency installs
+node scripts/verify-packs.js      # resource pack & shader browser + updates
 node scripts/verify-icon.js        # app icon packaging
 node scripts/verify-launch-fix.js  # JVM heap arguments
 node scripts/verify-fixes.js       # download pipeline
@@ -157,6 +174,7 @@ void-launcher/
 │   │       ├── modrinth.js       # search, mod install, .mrpack install
 │   │       ├── instances.js      # instance CRUD + mods folder
 │   │       ├── modmanager.js     # enable/disable, deps, conflicts, updates
+│   │       ├── packs.js          # resource pack / shader install + updates
 │   │       ├── jdk.js            # managed Temurin runtimes (Adoptium)
 │   │       └── launcher.js       # Java detection, JVM args, game spawn
 │   └── renderer/                 # React UI
@@ -199,7 +217,6 @@ you play on.
 
 - Microsoft account sign-in (OAuth device flow)
 - Forge / NeoForge support (installer processors)
-- Resource pack & shader browser
 
 ## Contributing
 
