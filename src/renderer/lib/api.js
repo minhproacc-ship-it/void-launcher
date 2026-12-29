@@ -16,7 +16,8 @@ function createMock() {
     modrinthProgress: new Set(),
     jdkProgress: new Set(),
     updateStatus: new Set(),
-    modsProgress: new Set()
+    modsProgress: new Set(),
+    packsProgress: new Set()
   };
   const emit = (key, payload) => listeners[key].forEach((callback) => callback(payload));
   const delay = (ms) => new Promise((resolve) => setTimeout(resolve, ms));
@@ -45,6 +46,23 @@ function createMock() {
     { projectId: 'pk-cobblemon', slug: 'cobblemon-pack', title: 'Cobblemon Official Modpack', description: 'The official modpack for the Cobblemon mod: a Minecraft take on creature catching and battling.', author: 'Cobblemon Team', downloads: 900000, follows: 3500, categories: ['adventure', 'fabric'], versions: ['1.21.1', '1.20.1'], latestVersion: '1.21.1' }
   ];
 
+  const PACK_HITS = [
+    { projectId: 'rp-faithful-32x', slug: 'faithful-32x', title: 'Faithful 32x', description: 'The classic 32x version of Faithful — stays true to vanilla while doubling the resolution.', author: 'Faithful Team', downloads: 3100000, follows: 4200, categories: ['32x', 'vanilla-like'], versions: ['1.21.4', '1.21.1', '1.20.6', '1.20.1', '1.19.4'], latestVersion: '1.21.4', projectType: 'resourcepack' },
+    { projectId: 'rp-bare-bones', slug: 'bare-bones', title: 'Bare Bones', description: 'Keeps the vanilla feel but makes everything look cleaner, brighter and more minimal.', author: 'RobotPants', downloads: 4100000, follows: 5200, categories: ['16x', 'vanilla-like'], versions: ['1.21.4', '1.20.1', '1.19.4'], latestVersion: '1.21.4', projectType: 'resourcepack' },
+    { projectId: 'rp-fresh-animations', slug: 'fresh-animations', title: 'Fresh Animations', description: 'Gives every mob brand new, smoother and livelier animations while staying faithful.', author: 'FreshLX', downloads: 2900000, follows: 3800, categories: ['16x', 'vanilla-like'], versions: ['1.21.1', '1.20.1'], latestVersion: '1.21.1', projectType: 'resourcepack' },
+    { projectId: 'rp-mizunos', slug: 'mizunos-16-craft', title: "Mizuno's 16 Craft", description: 'A hand-drawn 16x pack with a warm, cosy and detailed cartoon look.', author: 'Mizuno', downloads: 1500000, follows: 2600, categories: ['16x', 'cartoon'], versions: ['1.20.1', '1.19.4'], latestVersion: '1.20.1', projectType: 'resourcepack' },
+    { projectId: 'rp-better-leaves', slug: 'better-leaves', title: 'Better Leaves', description: 'Fluffier, denser foliage that makes forests and jungles feel alive.', author: 'Fritznet', downloads: 940000, follows: 1500, categories: ['16x', 'vanilla-like'], versions: ['1.21.4', '1.20.1'], latestVersion: '1.21.4', projectType: 'resourcepack' },
+    { projectId: 'rp-epic-adventures', slug: 'epic-adventures', title: 'Epic Adventures', description: 'A semi-realistic 128x pack that turns Minecraft into a rugged survival world.', author: 'Fritznet', downloads: 760000, follows: 1200, categories: ['128x', 'semi-realistic'], versions: ['1.20.1', '1.19.2'], latestVersion: '1.20.1', projectType: 'resourcepack' }
+  ];
+
+  const SHADER_HITS = [
+    { projectId: 'sh-complementary', slug: 'complementary-reimagined', title: 'Complementary Reimagined', description: 'The go-to shader for a polished vanilla look — volumetric light, soft water and stable performance.', author: 'EminGT', downloads: 6200000, follows: 9800, categories: ['ultra', 'semi-realistic'], versions: ['1.21.4', '1.21.1', '1.20.1', '1.19.4'], latestVersion: '1.21.4', projectType: 'shader' },
+    { projectId: 'sh-bsl', slug: 'bsl-shaders', title: 'BSL Shaders', description: 'A timeless shader with warm tones, soft shadows and endless configurability.', author: 'capttatsu', downloads: 8100000, follows: 12000, categories: ['high', 'semi-realistic'], versions: ['1.21.4', '1.20.1', '1.19.2'], latestVersion: '1.21.4', projectType: 'shader' },
+    { projectId: 'sh-photon', slug: 'photon', title: 'Photon', description: 'A modern shader tuned for realism at medium settings — great on mid-range GPUs.', author: 'sixthsurge', downloads: 1100000, follows: 2400, categories: ['medium', 'semi-realistic'], versions: ['1.21.4', '1.20.1'], latestVersion: '1.21.4', projectType: 'shader' },
+    { projectId: 'sh-makeup', slug: 'makeup-ultra-fast', title: 'MakeUp - Ultra Fast', description: 'Shaders that run on anything — even integrated graphics and potato PCs.', author: 'XavierFST', downloads: 2600000, follows: 3100, categories: ['low', 'potato'], versions: ['1.20.1', '1.19.4'], latestVersion: '1.20.1', projectType: 'shader' },
+    { projectId: 'sh-solas', slug: 'solas', title: 'Solas', description: 'A gorgeous fantasy shader with dramatic skies, auroras and glowing foliage.', author: 'Septonious', downloads: 1400000, follows: 2000, categories: ['high', 'fantasy'], versions: ['1.21.1', '1.20.1'], latestVersion: '1.21.1', projectType: 'shader' }
+  ];
+
   const state = {
     instances: [
       { id: 'inst-vanilla', name: 'Vanilla 1.21', version: '1.21.4', loader: 'vanilla', loaderVersion: null, ramMB: 2048, javaArgs: '', iconColor: '#4f8cff', modpack: null, createdAt: iso(20), lastPlayed: iso(1) },
@@ -56,6 +74,16 @@ function createMock() {
     ],
     activeId: 'acc-1',
     settings: { ramMB: 2048, javaPath: '', javaArgs: '-XX:+UseG1GC', width: 854, height: 480, keepConsoleOpen: true },
+    packs: {
+      'inst-vanilla': [
+        { file: 'faithful-32x-1.20.1.zip', type: 'resourcepack', size: 4120000, modified: now - 5 * 86400000, projectId: 'rp-faithful-32x', title: 'Faithful 32x', version: '1.20.1-v3.2' },
+        { file: 'bare-bones-1.20.1.zip', type: 'resourcepack', size: 1980000, modified: now - 9 * 86400000, projectId: 'rp-bare-bones', title: 'Bare Bones', version: '1.20.1-v1.8' }
+      ],
+      'inst-fabric': [
+        { file: 'complementary-reimagined-r5.2.2.zip', type: 'shader', size: 5610000, modified: now - 21 * 86400000, projectId: 'sh-complementary', title: 'Complementary Reimagined', version: 'r5.2.2' }
+      ],
+      'inst-quilt': []
+    },
     mods: {
       'inst-vanilla': [],
       'inst-fabric': [
@@ -148,6 +176,46 @@ function createMock() {
       ]
     }));
 
+  // Offline-friendly preview images for the pack browser (v1.0.11): SVG
+  // data URLs render in <img> without any network, so the browser preview
+  // and its screenshots show real-looking pack tiles.
+  const GRADIENTS = [
+    ['#7c5cff', '#4f8cff'],
+    ['#22d3ee', '#3ddc97'],
+    ['#ffb020', '#ff5470'],
+    ['#f472b6', '#7c5cff'],
+    ['#4f8cff', '#22d3ee'],
+    ['#3ddc97', '#ffb020']
+  ];
+  const packSvg = (title, index, variant = 0) => {
+    const [from, to] = GRADIENTS[(index + variant) % GRADIENTS.length];
+    const svg = `<svg xmlns="http://www.w3.org/2000/svg" width="480" height="300"><defs><linearGradient id="g" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="${from}"/><stop offset="1" stop-color="${to}"/></linearGradient></defs><rect width="480" height="300" fill="url(#g)"/><circle cx="400" cy="72" r="34" fill="#ffd977" opacity="0.9"/><path d="M0 210 L120 140 L210 205 L320 150 L480 235 L480 300 L0 300 Z" fill="#07090d" opacity="0.4"/><path d="M0 250 L150 190 L280 245 L400 205 L480 260 L480 300 L0 300 Z" fill="#07090d" opacity="0.55"/><text x="24" y="270" font-family="Arial, sans-serif" font-size="26" font-weight="bold" fill="#ffffff" opacity="0.92">${title}</text></svg>`;
+    return `data:image/svg+xml;utf8,${encodeURIComponent(svg)}`;
+  };
+
+  const packHitIndex = (hit) => PACK_HITS.findIndex((p) => p.projectId === hit.projectId);
+
+  const fakePackVersions = (hit, type) =>
+    [0, 1, 2].map((i) => ({
+      id: `${hit.projectId}-v${3 - i}`,
+      name: `${hit.title} ${['1.2', '1.1', '1.0'][i]}`,
+      versionNumber: i === 0 ? hit.latestVersion : `${hit.latestVersion}-rev${3 - i}`,
+      versionType: i === 0 ? 'release' : 'beta',
+      gameVersions: hit.versions.slice(0, 2),
+      loaders: type === 'shader' ? ['iris'] : ['minecraft'],
+      dateCreated: new Date(Date.now() - i * 604800000).toISOString(),
+      changelog: '',
+      files: [
+        {
+          url: 'https://cdn.modrinth.com/mock/pack.zip',
+          filename: `${hit.slug}-${i === 0 ? hit.latestVersion : `rev${3 - i}`}.zip`,
+          primary: true,
+          size: 1900000 + i * 120000,
+          hashes: {}
+        }
+      ]
+    }));
+
   let running = false;
   let runningInstance = null;
   let launchTimers = [];
@@ -164,17 +232,18 @@ function createMock() {
     }
   ];
 
-  // Self-update state: the browser preview pretends v1.0.10 just shipped so
+  // Self-update state: the browser preview pretends v1.0.11 just shipped so
   // the update notification card can be developed and screenshotted.
   let updateState = {
     status: 'available',
-    version: '1.0.10',
+    version: '1.0.11',
     notes: {
       added: [
-        'Automatic dependencies: installing a mod fetches its required dependencies from Modrinth'
+        'Packs view: browse, preview and one-click install resource packs and shaders from Modrinth',
+        'Version management: check every installed pack for updates and update all with one click'
       ],
       changed: [
-        'A disabled copy that already fits is enabled instead of re-downloading'
+        'Pack progress and previews share the Modrinth download pipeline (sha1 verified)'
       ],
       fixed: [],
       removed: [],
@@ -183,7 +252,7 @@ function createMock() {
   };
 
   return {
-    version: '1.0.10 (browser preview)',
+    version: '1.0.11 (browser preview)',
     platform: null,
     window: { minimize() {}, maximize() {}, close() {} },
 
@@ -299,7 +368,14 @@ function createMock() {
     modrinth: {
       async search(params) {
         await delay(280);
-        const source = params.projectType === 'modpack' ? MODPACK_HITS : MOD_HITS;
+        const source =
+          params.projectType === 'modpack'
+            ? MODPACK_HITS
+            : params.projectType === 'resourcepack'
+              ? PACK_HITS
+              : params.projectType === 'shader'
+                ? SHADER_HITS
+                : MOD_HITS;
         const query = String(params.query || '').toLowerCase();
         let hits = source.filter((hit) => {
           if (
@@ -315,11 +391,25 @@ function createMock() {
           return true;
         });
         if (params.index === 'downloads') hits = [...hits].sort((a, b) => b.downloads - a.downloads);
-        return { hits: hits.map((hit) => ({ ...hit, iconUrl: null })), total: hits.length };
+        const packSource = source === PACK_HITS || source === SHADER_HITS;
+        return {
+          hits: hits.map((hit, index) => ({
+            ...hit,
+            // Pack hits get offline SVG tiles so the preview grid looks real.
+            iconUrl: packSource
+              ? packSvg(hit.title, source === PACK_HITS ? index : index + 2)
+              : null
+          })),
+          total: hits.length
+        };
       },
 
       async versions(projectId) {
         await delay(220);
+        const packHit =
+          PACK_HITS.find((p) => p.projectId === projectId) ||
+          SHADER_HITS.find((p) => p.projectId === projectId);
+        if (packHit) return fakePackVersions(packHit, packHit.projectType);
         return fakeVersions(projectId);
       },
 
@@ -667,6 +757,152 @@ function createMock() {
       }
     },
 
+    packs: {
+      // Browser preview of the pack browser (v1.0.11): the Installed tab and
+      // the update flow can be developed and screenshotted without Electron.
+      async project(projectId) {
+        await delay(240);
+        const hit =
+          PACK_HITS.find((p) => p.projectId === projectId) ||
+          SHADER_HITS.find((p) => p.projectId === projectId);
+        if (!hit) throw new Error('Project not found.');
+        const index = packHitIndex(hit) >= 0 ? packHitIndex(hit) : 2;
+        return {
+          id: hit.projectId,
+          slug: hit.slug,
+          title: hit.title,
+          description: hit.description,
+          projectType: hit.projectType,
+          iconUrl: packSvg(hit.title, index),
+          downloads: hit.downloads,
+          follows: hit.follows,
+          gallery: [0, 1, 2].map((variant) => ({
+            url: packSvg(`${hit.title} — view ${variant + 1}`, index, variant),
+            title: `Screenshot ${variant + 1}`
+          }))
+        };
+      },
+
+      async list(instanceId) {
+        await delay(160);
+        const packs = state.packs[instanceId] || [];
+        const rich = packs.map((pack) => {
+          const hit =
+            PACK_HITS.find((p) => p.projectId === pack.projectId) ||
+            SHADER_HITS.find((p) => p.projectId === pack.projectId);
+          return {
+            ...pack,
+            title: hit ? hit.title : pack.file,
+            iconUrl: hit ? packSvg(hit.title, packHitIndex(hit) >= 0 ? packHitIndex(hit) : 2) : null
+          };
+        });
+        return rich;
+      },
+
+      async install(instanceId, projectId, options) {
+        const instance = state.instances.find((i) => i.id === instanceId);
+        if (!instance) throw new Error('Instance not found.');
+        const hit =
+          PACK_HITS.find((p) => p.projectId === projectId) ||
+          SHADER_HITS.find((p) => p.projectId === projectId);
+        if (!hit) throw new Error('Pack not found.');
+        const type = options && options.type ? options.type : hit.projectType;
+        const versions = fakePackVersions(hit, type);
+        const version = options && options.versionId
+          ? versions.find((v) => v.id === options.versionId) || versions[0]
+          : versions[0];
+        const file = version.files[0];
+        emit('modrinthProgress', { type: 'pack', stage: 'search', detail: 'Finding a compatible version' });
+        await delay(420);
+        emit('modrinthProgress', { type: 'pack', stage: 'download', detail: `Downloading ${file.filename}` });
+        await delay(760);
+        const existing = (state.packs[instanceId] || []).find((pack) => pack.file === file.filename);
+        if (existing) {
+          return { file: file.filename, version: version.versionNumber, versionId: version.id, type, skipped: true };
+        }
+        state.packs[instanceId] = [
+          ...(state.packs[instanceId] || []),
+          {
+            file: file.filename,
+            type,
+            size: file.size,
+            modified: Date.now(),
+            projectId,
+            title: hit.title,
+            version: version.versionNumber
+          }
+        ];
+        return { file: file.filename, version: version.versionNumber, versionId: version.id, type, skipped: false };
+      },
+
+      async remove(instanceId, file) {
+        state.packs[instanceId] = (state.packs[instanceId] || []).filter((pack) => pack.file !== file);
+        return { ok: true };
+      },
+
+      async checkUpdates(instanceId) {
+        await delay(520);
+        const packs = state.packs[instanceId] || [];
+        const entries = packs.map((pack) => {
+          const hit =
+            PACK_HITS.find((p) => p.projectId === pack.projectId) ||
+            SHADER_HITS.find((p) => p.projectId === pack.projectId);
+          if (!hit) {
+            return { file: pack.file, type: pack.type, size: pack.size, modified: pack.modified, status: 'not-on-modrinth' };
+          }
+          const latest = fakePackVersions(hit, pack.type)[0];
+          const outdated = hit.slug === 'complementary-reimagined'; // the flagship demo: one update available
+          return {
+            file: pack.file,
+            type: pack.type,
+            size: pack.size,
+            modified: pack.modified,
+            status: outdated ? 'update' : 'latest',
+            projectId: pack.projectId,
+            projectUrl: `https://modrinth.com/${pack.type === 'shader' ? 'shader' : 'resourcepack'}/${hit.slug}`,
+            title: hit.title,
+            iconUrl: packSvg(hit.title, packHitIndex(hit) >= 0 ? packHitIndex(hit) : 2),
+            currentVersion: pack.version,
+            currentVersionId: `${pack.projectId}-old`,
+            newVersionId: outdated ? latest.id : null,
+            newVersion: outdated ? latest.versionNumber : null,
+            newFile: outdated ? latest.files[0] : null,
+            changelog: outdated ? 'Performance improvements for 1.21.4, new water fog settings.' : null
+          };
+        });
+        return { entries, checkedAt: new Date().toISOString() };
+      },
+
+      async update(instanceId, files) {
+        const wanted = new Set(files);
+        const targets = (state.packs[instanceId] || []).filter((pack) => wanted.has(pack.file));
+        const results = [];
+        let done = 0;
+        for (const pack of targets) {
+          emit('packsProgress', { done, total: targets.length, detail: `Updating ${pack.file}...`, percent: Math.round((done / targets.length) * 100) });
+          await delay(650);
+          if (pack.projectId === 'sh-complementary') {
+            const oldFile = pack.file;
+            pack.file = 'complementary-reimagined-r5.4.1.zip';
+            pack.version = 'r5.4.1';
+            pack.size = pack.size + 48000;
+            pack.modified = Date.now();
+            results.push({ file: oldFile, newFile: pack.file, status: 'updated', from: 'r5.2.2', to: 'r5.4.1' });
+          } else {
+            results.push({ file: pack.file, status: 'latest', version: pack.version });
+          }
+          done += 1;
+        }
+        emit('packsProgress', { done: targets.length, total: targets.length, detail: 'Updates complete', percent: 100 });
+        return { ok: true, updated: results.filter((entry) => entry.status === 'updated').length, results };
+      },
+
+      onProgress(callback) {
+        listeners.packsProgress.add(callback);
+        return () => listeners.packsProgress.delete(callback);
+      }
+    },
+
     launcher: {
       async launch(instanceId) {
         if (running) throw new Error('A game is already running.');
@@ -701,20 +937,20 @@ function createMock() {
         emit('launcherStatus', { running: true, instanceId });
 
         const logs = [
-          `[main/INFO]: Loading Minecraft ${instance.version} with Fabric Loader 0.16.9`,
-          '[main/INFO]: Java is version 17.0.9, running on linux/amd64',
-          '[main/INFO]: Loading 12 mods:',
-          '[main/INFO]:   - fabricloader 0.16.9',
-          `[main/INFO]:   - minecraft ${instance.version}`,
-          '[main/INFO]:   - fabric-api 0.92.2',
-          '[main/INFO]:   - sodium 0.5.8',
+          `ain/INFO]: Loading Minecraft ${instance.version} with Fabric Loader 0.16.9`,
+          'ain/INFO]: Java is version 17.0.9, running on linux/amd64',
+          'ain/INFO]: Loading 12 mods:',
+          'ain/INFO]:   - fabricloader 0.16.9',
+          `ain/INFO]:   - minecraft ${instance.version}`,
+          'ain/INFO]:   - fabric-api 0.92.2',
+          'ain/INFO]:   - sodium 0.5.8',
           '[Render thread/INFO]: Backend library: LWJGL version 3.3.1',
           '[Render thread/INFO]: OpenGL initialized',
-          '[main/WARN]: Option requested for unknown key: render_distance_extra',
-          '[main/INFO]: Sound engine started',
+          'ain/WARN]: Option requested for unknown key: render_distance_extra',
+          'ain/INFO]: Sound engine started',
           '[Render thread/INFO]: Created: 512x512 textures-atlas',
           `[Render thread/INFO]: Setting user: ${account.name}`,
-          '[main/INFO]: Advancement loading complete'
+          'ain/INFO]: Advancement loading complete'
         ];
         for (const line of logs) {
           emit('launcherLog', { instanceId, line });
@@ -822,7 +1058,7 @@ function createMock() {
     },
 
     updates: {
-      // Browser preview: pretend v1.0.10 just shipped so the update card
+      // Browser preview: pretend v1.0.11 just shipped so the update card
       // (Update now / Remind me later) can be previewed without Electron.
       async check() {
         emit('updateStatus', updateState);
@@ -837,12 +1073,12 @@ function createMock() {
           emit('updateStatus', updateState);
         }
         await delay(550);
-        updateState = { status: 'ready', version: '1.0.10' };
+        updateState = { status: 'ready', version: '1.0.11' };
         emit('updateStatus', updateState);
         return { ok: true };
       },
       async snooze(version) {
-        updateState = { status: 'snoozed', version: version || '1.0.10' };
+        updateState = { status: 'snoozed', version: version || '1.0.11' };
         emit('updateStatus', updateState);
         return { ok: true };
       },
