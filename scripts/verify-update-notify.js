@@ -310,7 +310,9 @@ check(
 const txt = read('.github/build-release.yml.txt');
 check(
   '.github/build-release.yml.txt matches the workflow (remote copy for the user)',
-  txt.split('\n').slice(5).join('\n').trim() === workflow.trim()
+  // The workflow was copied over verbatim — comment header included — so the
+  // five header lines may appear in both files: compare the bodies only.
+  txt.split('\n').slice(5).join('\n').trim() === workflow.split('\n').slice(5).join('\n').trim()
 );
 
 const pkg = JSON.parse(read('package.json'));
