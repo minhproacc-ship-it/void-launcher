@@ -672,13 +672,13 @@ async function main() {
   check('README documents Forge/NeoForge', readme.includes('Forge & NeoForge support'));
   check('README lists verify-loaders.js', readme.includes('verify-loaders.js'));
 
-  check('package.json version is 1.0.12', pkg.version === '1.0.12', `got ${pkg.version}`);
+  check('package.json version is 1.0.14', pkg.version === '1.0.14', `got ${pkg.version}`);
   check(
-    'all runtime version strings say 1.0.12',
-    launcherJs.includes("LAUNCHER_VERSION = '1.0.12'") &&
-      preloadJs.includes("LAUNCHER_VERSION = '1.0.12'") &&
-      read('src/main/services/download.js').includes('VoidLauncher/1.0.12') &&
-      apiJs.includes("'1.0.12 (browser preview)'")
+    'all runtime version strings say 1.0.14',
+    launcherJs.includes("LAUNCHER_VERSION = '1.0.14'") &&
+      preloadJs.includes("LAUNCHER_VERSION = '1.0.14'") &&
+      read('src/main/services/download.js').includes('VoidLauncher/1.0.14') &&
+      apiJs.includes("'1.0.14 (browser preview)'")
   );
 
   console.log(`\n${passed} passed, ${failed} failed`);

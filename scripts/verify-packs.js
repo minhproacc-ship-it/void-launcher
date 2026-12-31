@@ -263,7 +263,7 @@ async function main() {
   check('update reports one updated pack', updateResult.updated === 1 && updateResult.results[0].status === 'updated' && updateResult.results[0].to === '2.0.0');
 
   // The updated file has new content — teach the injected lookup its new sha1.
-  const updatedBuffer = await fs.promises.readFile(path.join(instanceDir, 'resourcepacks', 'demo-pack-2.0.0.zip')));
+  const updatedBuffer = await fs.promises.readFile(path.join(instanceDir, 'resourcepacks', 'demo-pack-2.0.0.zip'));
   const updatedLookup = {
     ...injectedLookups,
     lookupFiles: async (hashes) =>
@@ -387,13 +387,13 @@ async function main() {
   check('README documents the pack browser', /resource pack/i.test(readme) && /shader/i.test(readme) && readme.includes('Packs'));
   check('README tests section mentions verify-packs', readme.includes('verify-packs'));
 
-  check('package.json version is 1.0.12', pkg.version === '1.0.12', `got ${pkg.version}`);
+  check('package.json version is 1.0.14', pkg.version === '1.0.14', `got ${pkg.version}`);
   check(
-    'all runtime version strings say 1.0.12',
-    read('src/main/services/launcher.js').includes("LAUNCHER_VERSION = '1.0.12'") &&
-      preload.includes("LAUNCHER_VERSION = '1.0.12'") &&
-      read('src/main/services/download.js').includes('VoidLauncher/1.0.12') &&
-      apiMock.includes("'1.0.12 (browser preview)'")
+    'all runtime version strings say 1.0.14',
+    read('src/main/services/launcher.js').includes("LAUNCHER_VERSION = '1.0.14'") &&
+      preload.includes("LAUNCHER_VERSION = '1.0.14'") &&
+      read('src/main/services/download.js').includes('VoidLauncher/1.0.14') &&
+      apiMock.includes("'1.0.14 (browser preview)'")
   );
   check(
     'the missed v1.0.10 bump is healed (no 1.0.9 runtime strings)',
@@ -401,9 +401,9 @@ async function main() {
       !read('src/main/services/download.js').includes('VoidLauncher/1.0.9')
   );
   check(
-    'older verify suites aligned with 1.0.12',
+    'older verify suites aligned with 1.0.14',
     ['scripts/verify-jdk.js', 'scripts/verify-update-notify.js', 'scripts/verify-modmanager.js', 'scripts/verify-java25.js', 'scripts/verify-mod-deps.js'].every(
-      (rel) => read(rel).includes("'1.0.12'")
+      (rel) => read(rel).includes("'1.0.14'")
     )
   );
 
