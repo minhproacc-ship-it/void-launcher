@@ -1,14 +1,32 @@
 import React, { useEffect, useState } from 'react';
 import { Icon } from './icons.jsx';
 import api, { isElectron } from '../lib/api.js';
+import { ACCENT_PRESETS, DEFAULT_THEME, applyTheme, normalizeTheme } from '../lib/theme.js';
 
 export default function SettingsView({ settings, onSaved, pushToast }) {
-  const [form, setForm] = useState(settings);
+  const [form, setForm] = useState({ ...settings, theme: normalizeTheme(settings.theme) });
   const [saving, setSaving] = useState(false);
   const [jdkState, setJdkState] = useState(null);
   const [jdkInstall, setJdkInstall] = useState(null); // { major, stage, percent, detail }
 
   const set = (patch) => setForm((current) => ({ ...current, ...patch }));
+
+  // v1.0.13: theme changes preview instantly and persist on their own —
+  // looks shouldn't wait for the Save button like gameplay settings do.
+  const changeTheme = (patch) => {
+    const theme = normalizeTheme({ ...form.theme, ...patch });
+    set({ theme });
+    applyTheme(theme);
+    api.settings
+      .set({ theme })
+      .then((saved) => {
+        if (saved && saved.theme) {
+          set({ theme: normalizeTheme(saved.theme) });
+          onSaved(); // keep the App-level settings copy in sync
+        }
+      })
+      .catch((err) => pushToast('error', 'Could not save theme', err.message));
+  };
 
   const handleSave = async () => {
     setSaving(true);
@@ -78,6 +96,61 @@ export default function SettingsView({ settings, onSaved, pushToast }) {
       </div>
 
       <div className="settings-grid">
+        <section className="card settings-card">
+          <h3 className="settings-title">
+            <Icon name="droplet" size={16} />
+            Appearance
+          </h3>
+          <span className="field-label">Theme</span>
+          <div className="theme-modes">
+            {[
+              { mode: 'dark', label: 'Dark', icon: 'moon' },
+              { mode: 'light', label: 'Light', icon: 'sun' }
+            ].map((option) => (
+              <button
+                key={option.mode}
+                type="button"
+                className={`theme-mode${form.theme.mode === option.mode ? ' active' : ''}`}
+                onClick={() => changeTheme({ mode: option.mode })}
+              >
+                <Icon name={option.icon} size={15} />
+                {option.label}
+              </button>
+            ))}
+          </div>
+          <span className="field-label">Accent color</span>
+          <div className="accent-row">
+            {ACCENT_PRESETS.map((color) => (
+              <button
+                key={color}
+                type="button"
+                className={`accent-swatch${form.theme.accent === color ? ' active' : ''}`}
+                style={{ background: color }}
+                title={color}
+                aria-label={`Accent ${color}`}
+                onClick={() => changeTheme({ accent: color })}
+              />
+            ))}
+            <label className="accent-custom">
+              <input
+                type="color"
+                value={form.theme.accent}
+                onChange={(event) => changeTheme({ accent: event.target.value })}
+              />
+              Custom
+            </label>
+            <button type="button" className="btn btn-ghost btn-small" onClick={() => changeTheme(DEFAULT_THEME)}>
+              <Icon name="refresh" size={13} />
+              Reset
+            </button>
+          </div>
+          <p className="hint">
+            Dark and Light recolor the whole launcher; the accent drives buttons, badges and
+            gradients. Theme changes apply instantly — everything else on this page still uses
+            Save changes.
+          </p>
+        </section>
+
         <section className="card settings-card">
           <h3 className="settings-title">
             <Icon name="cpu" size={16} />

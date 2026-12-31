@@ -1,5 +1,6 @@
 import React, { useCallback, useEffect, useState } from 'react';
 import api, { isElectron } from './lib/api.js';
+import { applyTheme } from './lib/theme.js';
 import Titlebar from './components/Titlebar.jsx';
 import Sidebar from './components/Sidebar.jsx';
 import HomeView from './components/HomeView.jsx';
@@ -55,7 +56,10 @@ export default function App() {
   }, []);
 
   const refreshSettings = useCallback(async () => {
-    setSettings(await api.settings.get());
+    const stored = await api.settings.get();
+    setSettings(stored);
+    // v1.0.13: the look follows the saved theme (dark/light + accent).
+    applyTheme(stored.theme);
   }, []);
 
   useEffect(() => {
