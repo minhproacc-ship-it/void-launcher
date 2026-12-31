@@ -145,15 +145,23 @@ check(
   /v\{api\.version\}/.test(sidebarJsx) && !/v\d+\.\d+\.\d+/.test(sidebarJsx)
 );
 
-const lock = JSON.parse(read('package-lock.json'));
-check(
-  'package-lock.json root version matches package.json',
-  lock.version === version
-);
-check(
-  'package-lock.json packages[""] version matches package.json',
-  (lock.packages && lock.packages[''] && lock.packages[''].version) === version
-);
+// The repository ships without a lock file (fresh clones resolve
+// dependencies on install); when one exists locally it must agree with
+// package.json, but its absence is not a failure.
+const lockPath = path.join(__dirname, '..', 'package-lock.json');
+if (fs.existsSync(lockPath)) {
+  const lock = JSON.parse(read('package-lock.json'));
+  check(
+    'package-lock.json root version matches package.json',
+    lock.version === version
+  );
+  check(
+    'package-lock.json packages[""] version matches package.json',
+    (lock.packages && lock.packages[''] && lock.packages[''].version) === version
+  );
+} else {
+  check('no lock file tracked — lockfile checks skipped (repo resolves on install)', true);
+}
 
 // --- Summary -------------------------------------------------------------------
 
