@@ -8,6 +8,19 @@ const bridge = typeof window !== 'undefined' ? window.void : null;
 
 export const isElectron = Boolean(bridge);
 
+// v1.0.13: tiny inline mirror of the theme contract for the browser
+// preview (this facade is deliberately dependency-free; the Electron
+// settings service and lib/theme.js normalize the same way).
+function normalizeMockTheme(raw) {
+  const theme = raw && typeof raw === 'object' ? raw : {};
+  return {
+    mode: theme.mode === 'light' ? 'light' : 'dark',
+    accent: /^#[0-9a-f]{6}$/i.test(theme.accent || '')
+      ? String(theme.accent).toLowerCase()
+      : '#7c5cff'
+  };
+}
+
 function createMock() {
   const listeners = {
     launcherProgress: new Set(),
@@ -73,7 +86,7 @@ function createMock() {
       { id: 'acc-1', name: 'Steve', uuid: 'b50ad385-829d-3141-a216-7e7d7539ba7f', type: 'offline', createdAt: iso(30) }
     ],
     activeId: 'acc-1',
-    settings: { ramMB: 2048, javaPath: '', javaArgs: '-XX:+UseG1GC', width: 854, height: 480, keepConsoleOpen: true },
+    settings: { ramMB: 2048, javaPath: '', javaArgs: '-XX:+UseG1GC', width: 854, height: 480, keepConsoleOpen: true, theme: { mode: 'dark', accent: '#7c5cff' } },
     packs: {
       'inst-vanilla': [
         { file: 'faithful-32x-1.20.1.zip', type: 'resourcepack', size: 4120000, modified: now - 5 * 86400000, projectId: 'rp-faithful-32x', title: 'Faithful 32x', version: '1.20.1-v3.2' },
@@ -290,13 +303,14 @@ function createMock() {
     }
   ];
 
-  // Self-update state: the browser preview pretends v1.0.12 just shipped so
+  // Self-update state: the browser preview pretends v1.0.14 just shipped so
   // the update notification card can be developed and screenshotted.
   let updateState = {
     status: 'available',
-    version: '1.0.12',
+    version: '1.0.14',
     notes: {
       added: [
+        'Theme & accent customization: dark and light modes plus a full accent palette in Settings > Appearance',
         'Forge and NeoForge support: pick a loader build when creating an instance — the installer runs automatically at first launch',
         'Minecraft <-> modloader compatibility checks with clear reasons before you create an instance',
         'Packs view: browse, preview and one-click install resource packs and shaders from Modrinth',
@@ -312,7 +326,7 @@ function createMock() {
   };
 
   return {
-    version: '1.0.12 (browser preview)',
+    version: '1.0.14 (browser preview)',
     platform: null,
     window: { minimize() {}, maximize() {}, close() {} },
 
@@ -355,11 +369,15 @@ function createMock() {
 
     settings: {
       async get() {
-        return { ...state.settings };
+        return { ...state.settings, theme: normalizeMockTheme(state.settings.theme) };
       },
       async set(patch) {
-        state.settings = { ...state.settings, ...patch };
-        return { ...state.settings };
+        const merged = { ...state.settings, ...patch };
+        merged.theme = normalizeMockTheme(
+          patch.theme ? { ...state.settings.theme, ...patch.theme } : state.settings.theme
+        );
+        state.settings = merged;
+        return { ...merged, theme: { ...merged.theme } };
       }
     },
 
@@ -1129,7 +1147,7 @@ function createMock() {
     },
 
     updates: {
-      // Browser preview: pretend v1.0.12 just shipped so the update card
+      // Browser preview: pretend v1.0.14 just shipped so the update card
       // (Update now / Remind me later) can be previewed without Electron.
       async check() {
         emit('updateStatus', updateState);
@@ -1144,12 +1162,12 @@ function createMock() {
           emit('updateStatus', updateState);
         }
         await delay(550);
-        updateState = { status: 'ready', version: '1.0.12' };
+        updateState = { status: 'ready', version: '1.0.14' };
         emit('updateStatus', updateState);
         return { ok: true };
       },
       async snooze(version) {
-        updateState = { status: 'snoozed', version: version || '1.0.12' };
+        updateState = { status: 'snoozed', version: version || '1.0.14' };
         emit('updateStatus', updateState);
         return { ok: true };
       },
