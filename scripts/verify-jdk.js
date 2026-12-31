@@ -142,13 +142,13 @@ async function main() {
   console.log('\n[1] service + wiring');
 
   const pkg = JSON.parse(read('package.json'));
-  check('package.json version is 1.0.11', pkg.version === '1.0.11', `got ${pkg.version}`);
+  check('package.json version is 1.0.14', pkg.version === '1.0.14', `got ${pkg.version}`);
   check(
-    'all renderer/main version strings bumped to 1.0.11',
-    read('src/main/services/launcher.js').includes("'1.0.11'") &&
-      read('src/main/preload.js').includes("'1.0.11'") &&
-      read('src/main/services/download.js').includes('VoidLauncher/1.0.11') &&
-      read('src/renderer/lib/api.js').includes("'1.0.11 (browser preview)'")
+    'all renderer/main version strings bumped to 1.0.14',
+    read('src/main/services/launcher.js').includes("'1.0.14'") &&
+      read('src/main/preload.js').includes("'1.0.14'") &&
+      read('src/main/services/download.js').includes('VoidLauncher/1.0.14') &&
+      read('src/renderer/lib/api.js').includes("'1.0.14 (browser preview)'")
   );
 
   const pathsJs = read('src/main/services/paths.js');
