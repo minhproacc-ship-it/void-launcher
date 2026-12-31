@@ -22,6 +22,10 @@ click *More info* → *Run anyway*.
 
 - **Modern dark UI** — custom frameless window, gradient accents, animated launch
   overlay with a live game console.
+- **Theme & accent colors (v1.0.14)** — Settings > Appearance switches the whole
+  launcher between Dark and Light, and repoints every button, badge and gradient
+  at your accent color: eight presets plus a custom picker. Changes preview
+  instantly and persist on their own; the logo follows the accent too.
 - **Offline accounts** — create unlimited local accounts; each gets the same
   deterministic UUID an offline-mode server computes (`UUID.nameUUIDFromBytes`),
   so your identity is stable across relaunches.
@@ -167,6 +171,7 @@ node scripts/verify-update-notify.js # update card: changelog + remind later
 node scripts/verify-modmanager.js  # mod manager: deps, conflicts, updates
 node scripts/verify-mod-deps.js   # automatic dependency installs
 node scripts/verify-packs.js      # resource pack & shader browser + updates
+node scripts/verify-theme.js     # theme + accent colors: modes, presets, persistence
 node scripts/verify-icon.js        # app icon packaging
 node scripts/verify-launch-fix.js  # JVM heap arguments
 node scripts/verify-fixes.js       # download pipeline
@@ -199,6 +204,7 @@ void-launcher/
 │   └── renderer/                 # React UI
 │       ├── App.jsx               # views, state, event wiring
 │       ├── lib/api.js            # IPC facade (+ browser mock for dev)
+│       ├── lib/theme.js          # dark/light + accent theming engine
 │       └── components/           # Titlebar, Sidebar, views, modals, overlay
 └── electron-builder.yml          # packaging config
 ```

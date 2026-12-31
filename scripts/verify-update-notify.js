@@ -151,7 +151,7 @@ check(
 );
 check(
   'isSnoozed: different version -> false',
-  isSnoozed({ version: '1.0.8', at: now }, '1.0.12', now) === false
+  isSnoozed({ version: '1.0.8', at: now }, '1.0.14', now) === false
 );
 check('isSnoozed: null / garbage snooze -> false', isSnoozed(null, '1.0.8', now) === false && isSnoozed('yes', '1.0.8', now) === false && isSnoozed({ version: '1.0.8' }, '1.0.8', now) === false);
 check('isSnoozed: clock rolled back still counts as snoozed', isSnoozed({ version: '1.0.8', at: now + 5000 }, '1.0.8', now) === true);
@@ -288,7 +288,7 @@ console.log('\n[6] mock backend (browser preview)');
 const apiJs = read('src/renderer/lib/api.js');
 check(
   'api.js mock simulates an available update with changelog',
-  /status: 'available',\s*\n\s*version: '1.0.12'/.test(apiJs) && /notes:\s*\{/.test(apiJs)
+  /status: 'available',\s*\n\s*version: '1.0.14'/.test(apiJs) && /notes:\s*\{/.test(apiJs)
 );
 check(
   'api.js mock implements download / snooze / status / onStatus',
@@ -316,13 +316,13 @@ check(
 );
 
 const pkg = JSON.parse(read('package.json'));
-check('package.json version is 1.0.12', pkg.version === '1.0.12', `got ${pkg.version}`);
+check('package.json version is 1.0.14', pkg.version === '1.0.14', `got ${pkg.version}`);
 check(
-  'all version strings bumped to 1.0.12',
-  read('src/main/services/launcher.js').includes("'1.0.12'") &&
-    read('src/main/preload.js').includes("'1.0.12'") &&
-    read('src/main/services/download.js').includes('VoidLauncher/1.0.12') &&
-    read('src/renderer/lib/api.js').includes("'1.0.12 (browser preview)'")
+  'all version strings bumped to 1.0.14',
+  read('src/main/services/launcher.js').includes("'1.0.14'") &&
+    read('src/main/preload.js').includes("'1.0.14'") &&
+    read('src/main/services/download.js').includes('VoidLauncher/1.0.14') &&
+    read('src/renderer/lib/api.js').includes("'1.0.14 (browser preview)'")
 );
 
 // --- summary -------------------------------------------------------------------
