@@ -61,7 +61,7 @@ const PATHS = {
     'M12 17h.01'
   ],
   cpu: [
-    'M6 4h12a2 2 0 0 1 2 2v12a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2V6a2 2 0 0 1 2-2z',
+    'M6 4h12a2 2 0 0 1 2 2v12a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2V6a2 2 0 0 1 2-4z'.replace('2-4z', '2-2z'),
     'M9 9h6v6H9z',
     'M9 1v3',
     'M15 1v3',
@@ -93,9 +93,23 @@ const PATHS = {
     'M21 15.5l-5-5L5.5 21'
   ],
   star: [
-    'M12 2l3.09 6.26L22 9.27l-5 4.87 1.18 6.88L12 17.77l-6.18 3.25L7 14.14 2 9.27l6.91-1.01L12 2z'
+    'M12 2l3.09 6.26L22 9.27l-5 4.87 1.18 6.88L12 17.77l-6.18 3.25L7 14.14L2 9.27l6.91-1.01L12 2z'
   ],
-  info: ['M12 3a9 9 0 1 0 0 18 9 9 0 0 0 0-18z', 'M12 16v-4', 'M12 8h.01']
+  info: ['M12 3a9 9 0 1 0 0 18 9 9 0 0 0 0-18z', 'M12 16v-4', 'M12 8h.01'],
+  // v1.0.13: theme picker (Settings > Appearance).
+  moon: ['M21 12.79A9 9 0 1 1 11.21 3 7 7 0 0 0 21 12.79z'],
+  sun: [
+    'M12 17a5 5 0 1 0 0-10 5 5 0 0 0 0 10z',
+    'M12 1v2',
+    'M12 21v2',
+    'M4.22 4.22l1.42 1.42',
+    'M18.36 18.36l1.42 1.42',
+    'M1 12h2',
+    'M21 12h2',
+    'M4.22 19.78l1.42-1.42',
+    'M18.36 5.64l1.42-1.42'
+  ],
+  droplet: ['M12 2.69l5.66 5.66a8 8 0 1 1-11.31 0z']
 };
 
 const FILLED = new Set(['play']);
@@ -136,8 +150,11 @@ export function Logo({ size = 24 }) {
       <path d="M12 6.6L17.4 12L12 17.4L6.6 12z" fill="url(#void-grad)" />
       <defs>
         <linearGradient id="void-grad" x1="2" y1="2" x2="22" y2="22" gradientUnits="userSpaceOnUse">
-          <stop stopColor="#7c5cff" />
-          <stop offset="1" stopColor="#4f8cff" />
+          {/* v1.0.13: the mark follows the user's accent color. CSS custom
+              properties only resolve through style, not presentation
+              attributes, hence the style props instead of stopColor. */}
+          <stop style={{ stopColor: 'var(--accent)' }} />
+          <stop offset="1" style={{ stopColor: 'var(--accent-2)' }} />
         </linearGradient>
       </defs>
     </svg>

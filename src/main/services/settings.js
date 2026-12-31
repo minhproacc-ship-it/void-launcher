@@ -19,6 +19,10 @@ const DEFAULTS = {
   // Game window size.
   width: 854,
   height: 480,
+  // v1.0.13: launcher look — { mode: 'dark' | 'light', accent: '#rrggbb' }.
+  // The renderer mirrors these values in src/renderer/lib/theme.js; both
+  // sides normalize the same way (unknown mode -> dark, bad hex -> violet).
+  theme: { mode: 'dark', accent: '#7c5cff' },
   // Keep the console overlay open after the game starts.
   keepConsoleOpen: true,
   // Internal — set by the updater when the user picks "Remind me later":
@@ -29,10 +33,25 @@ const DEFAULTS = {
 
 let cache = null;
 
+const THEME_MODES = ['dark', 'light'];
+const HEX_COLOR = /^#[0-9a-f]{6}$/i;
+
+// Disk can hold anything (hand-edited, older version, partial patch) —
+// always hand the renderer a complete, sane theme object.
+function normalizeTheme(raw) {
+  const source = raw && typeof raw === 'object' ? raw : {};
+  const mode = THEME_MODES.includes(source.mode) ? source.mode : DEFAULTS.theme.mode;
+  const accent = HEX_COLOR.test(String(source.accent || ''))
+    ? String(source.accent).toLowerCase()
+    : DEFAULTS.theme.accent;
+  return { mode, accent };
+}
+
 async function get() {
   if (cache) return { ...cache };
   const stored = await readJson(paths.settingsFile, {});
   cache = { ...DEFAULTS, ...stored };
+  cache.theme = normalizeTheme(cache.theme);
   return { ...cache };
 }
 
@@ -47,6 +66,14 @@ async function set(patch) {
   next.javaArgs = String(next.javaArgs || '').trim();
   next.autoInstallJdk = next.autoInstallJdk !== false;
   next.keepConsoleOpen = next.keepConsoleOpen !== false;
+
+  // Theme patches may be partial ({ mode } or { accent } alone) — merge
+  // with the current theme, then sanitize both fields.
+  if (patch.theme && typeof patch.theme === 'object') {
+    next.theme = normalizeTheme({ ...current.theme, ...patch.theme });
+  } else {
+    next.theme = normalizeTheme(current.theme);
+  }
 
   // The snooze is internal state (never shown in Settings), but it rides
   // along in the settings object so it survives restarts.
