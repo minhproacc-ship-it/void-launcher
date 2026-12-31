@@ -14,7 +14,7 @@ const paths = require('./paths');
 const jdk = require('./jdk');
 
 const LAUNCHER_NAME = 'VoidLauncher';
-const LAUNCHER_VERSION = '1.0.12';
+const LAUNCHER_VERSION = '1.0.14';
 
 // Progress weights per stage (percent of the total progress bar). The
 // "loader" stage only fills for Forge/NeoForge instances (installer
