@@ -2,7 +2,7 @@
 
 const { contextBridge, ipcRenderer } = require('electron');
 
-const LAUNCHER_VERSION = '1.0.14';
+const LAUNCHER_VERSION = '1.0.15';
 
 const invoke = (channel, ...args) => ipcRenderer.invoke(channel, ...args);
 
@@ -83,6 +83,14 @@ contextBridge.exposeInMainWorld('void', {
     checkUpdates: (instanceId) => invoke('packs:checkUpdates', instanceId),
     update: (instanceId, files) => invoke('packs:update', instanceId, files),
     onProgress: (callback) => subscribe('packs:progress', callback)
+  },
+
+  // v1.0.15: ely.by custom skins — profile lookups for the Accounts
+  // preview, plus the CustomSkinLoader ensure-call behind the launch
+  // pipeline (kept here so the UI can drive it too).
+  skins: {
+    profile: (nickname) => invoke('skins:profile', nickname),
+    ensureMod: (instanceId) => invoke('skins:ensureMod', instanceId)
   },
 
   launcher: {

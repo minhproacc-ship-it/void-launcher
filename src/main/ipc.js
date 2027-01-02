@@ -15,6 +15,7 @@ const jdk = require('./services/jdk');
 const modmanager = require('./services/modmanager');
 const moddeps = require('./services/moddeps');
 const packs = require('./services/packs');
+const skins = require('./services/skins');
 
 /**
  * Registers every IPC channel. `getWindow()` resolves to the BrowserWindow
@@ -131,6 +132,19 @@ function registerIpc(getWindow) {
         emit('packs:progress', progress)
       );
       return { ok: true, ...result };
+    } catch (err) {
+      return { ok: false, error: err.message };
+    }
+  });
+
+  // --------------------------------------------------------------- skins
+  // v1.0.15: ely.by custom skins. Profile lookups power the Accounts
+  // preview; the ensure-call backs the launch pipeline (and stays
+  // exposed for the UI).
+  ipcMain.handle('skins:profile', (_e, nickname) => skins.getProfile(nickname));
+  ipcMain.handle('skins:ensureMod', async (_e, instanceId) => {
+    try {
+      return { ok: true, ...(await skins.ensureSkinMod(instanceId)) };
     } catch (err) {
       return { ok: false, error: err.message };
     }

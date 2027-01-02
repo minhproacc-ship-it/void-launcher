@@ -23,6 +23,11 @@ const DEFAULTS = {
   // The renderer mirrors these values in src/renderer/lib/theme.js; both
   // sides normalize the same way (unknown mode -> dark, bad hex -> violet).
   theme: { mode: 'dark', accent: '#7c5cff' },
+  // v1.0.15: ely.by custom skins — { enabled, installMod }. `enabled`
+  // gates the skin previews (Accounts tab + sidebar); `installMod` gates
+  // the automatic CustomSkinLoader install at launch. The renderer
+  // mirrors this contract (Settings > Skins + the browser preview mock).
+  skinSystem: { enabled: true, installMod: true },
   // Keep the console overlay open after the game starts.
   keepConsoleOpen: true,
   // Internal — set by the updater when the user picks "Remind me later":
@@ -47,11 +52,22 @@ function normalizeTheme(raw) {
   return { mode, accent };
 }
 
+// Disk can hold anything here too — only explicit `false` turns a skin
+// option off; anything else (missing keys, junk) restores the default.
+function normalizeSkinSystem(raw) {
+  const source = raw && typeof raw === 'object' ? raw : {};
+  return {
+    enabled: source.enabled !== false,
+    installMod: source.installMod !== false
+  };
+}
+
 async function get() {
   if (cache) return { ...cache };
   const stored = await readJson(paths.settingsFile, {});
   cache = { ...DEFAULTS, ...stored };
   cache.theme = normalizeTheme(cache.theme);
+  cache.skinSystem = normalizeSkinSystem(cache.skinSystem);
   return { ...cache };
 }
 
@@ -73,6 +89,13 @@ async function set(patch) {
     next.theme = normalizeTheme({ ...current.theme, ...patch.theme });
   } else {
     next.theme = normalizeTheme(current.theme);
+  }
+
+  // Same deal for the skin system options (each checkbox saves alone).
+  if (patch.skinSystem && typeof patch.skinSystem === 'object') {
+    next.skinSystem = normalizeSkinSystem({ ...current.skinSystem, ...patch.skinSystem });
+  } else {
+    next.skinSystem = normalizeSkinSystem(current.skinSystem);
   }
 
   // The snooze is internal state (never shown in Settings), but it rides
