@@ -12,9 +12,10 @@ const settingsSvc = require('./settings');
 const instancesSvc = require('./instances');
 const paths = require('./paths');
 const jdk = require('./jdk');
+const skins = require('./skins');
 
 const LAUNCHER_NAME = 'VoidLauncher';
-const LAUNCHER_VERSION = '1.0.14';
+const LAUNCHER_VERSION = '1.0.15';
 
 // Progress weights per stage (percent of the total progress bar). The
 // "loader" stage only fills for Forge/NeoForge instances (installer
@@ -566,6 +567,40 @@ async function launch(instanceId, { onProgress, onLog, onStatus } = {}) {
     java = { path: runtime.javaPath, rawVersion: runtime.version, major: runtime.major };
   }
   progress('java', 1, `Java ${java.major} (${java.rawVersion})`);
+
+  // 6.5 v1.0.15: ely.by skin system. Modded instances get CustomSkinLoader
+  // installed automatically so offline accounts show their ely.by skins in
+  // game. Skin support must never block the launch — failures are logged
+  // and the game starts anyway.
+  const skinSystem = settings.skinSystem || {};
+  if (
+    skinSystem.enabled !== false &&
+    skinSystem.installMod !== false &&
+    instance.loader &&
+    instance.loader !== 'vanilla'
+  ) {
+    progress('launch', 0.05, 'Ensuring skin support (CustomSkinLoader)');
+    try {
+      const skinMod = await skins.ensureSkinMod(instanceId, {
+        onProgress: (step) => progress('launch', 0.08, step.detail)
+      });
+      if (skinMod.installed) {
+        if (onLog) {
+          onLog({
+            instanceId,
+            line: `[Void] Skin support: CustomSkinLoader ${skinMod.version} installed (ely.by)`
+          });
+        }
+      } else if (skinMod.alreadyPresent && onLog) {
+        onLog({
+          instanceId,
+          line: `[Void] Skin support: CustomSkinLoader already present (${skinMod.enabled ? 'enabled' : 'disabled'})`
+        });
+      }
+    } catch (err) {
+      if (onLog) onLog({ instanceId, line: `[Void] Skin support skipped: ${err.message}` });
+    }
+  }
 
   // 7. Build command and spawn.
   progress('launch', 0, 'Building launch arguments');
