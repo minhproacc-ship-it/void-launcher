@@ -1,6 +1,8 @@
 'use strict';
 
 const { ipcMain, shell, dialog } = require('electron');
+const fs = require('fs');
+const path = require('path');
 
 const accounts = require('./services/accounts');
 const settings = require('./services/settings');
@@ -16,6 +18,7 @@ const modmanager = require('./services/modmanager');
 const moddeps = require('./services/moddeps');
 const packs = require('./services/packs');
 const skins = require('./services/skins');
+const localskins = require('./services/localskins');
 
 /**
  * Registers every IPC channel. `getWindow()` resolves to the BrowserWindow
@@ -145,6 +148,42 @@ function registerIpc(getWindow) {
   ipcMain.handle('skins:ensureMod', async (_e, instanceId) => {
     try {
       return { ok: true, ...(await skins.ensureSkinMod(instanceId)) };
+    } catch (err) {
+      return { ok: false, error: err.message };
+    }
+  });
+
+  // v1.0.16: device-local custom skins (PNG uploads). The upload picks
+  // the file (native dialog), the service validates + normalizes it, and
+  // the renderer assigns it to an account. In-game application happens
+  // at launch (see launcher.js).
+  ipcMain.handle('skins:listLocal', () => localskins.list());
+  ipcMain.handle('skins:uploadLocal', async () => {
+    const win = getWindow();
+    const result = await dialog.showOpenDialog(win, {
+      title: 'Choose a skin PNG',
+      properties: ['openFile'],
+      filters: [{ name: 'PNG images', extensions: ['png'] }]
+    });
+    if (result.canceled || !result.filePaths.length) return null;
+    try {
+      const buffer = await fs.promises.readFile(result.filePaths[0]);
+      const skin = await localskins.importSkin(buffer, path.basename(result.filePaths[0]));
+      return { ok: true, skin };
+    } catch (err) {
+      return { ok: false, error: err.message };
+    }
+  });
+  ipcMain.handle('skins:assignLocal', async (_e, accountName, skinId) => {
+    try {
+      return { ok: true, ...(await localskins.setForAccount(accountName, skinId)) };
+    } catch (err) {
+      return { ok: false, error: err.message };
+    }
+  });
+  ipcMain.handle('skins:clearLocal', async (_e, accountName) => {
+    try {
+      return { ok: true, ...(await localskins.clearForAccount(accountName)) };
     } catch (err) {
       return { ok: false, error: err.message };
     }

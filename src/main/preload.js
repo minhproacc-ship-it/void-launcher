@@ -2,7 +2,7 @@
 
 const { contextBridge, ipcRenderer } = require('electron');
 
-const LAUNCHER_VERSION = '1.0.15';
+const LAUNCHER_VERSION = '1.0.16';
 
 const invoke = (channel, ...args) => ipcRenderer.invoke(channel, ...args);
 
@@ -88,9 +88,17 @@ contextBridge.exposeInMainWorld('void', {
   // v1.0.15: ely.by custom skins — profile lookups for the Accounts
   // preview, plus the CustomSkinLoader ensure-call behind the launch
   // pipeline (kept here so the UI can drive it too).
+  // v1.0.16: `local` manages device-local PNG uploads (preview + per
+  // account assignment); the game applies them at launch.
   skins: {
     profile: (nickname) => invoke('skins:profile', nickname),
-    ensureMod: (instanceId) => invoke('skins:ensureMod', instanceId)
+    ensureMod: (instanceId) => invoke('skins:ensureMod', instanceId),
+    local: {
+      list: () => invoke('skins:listLocal'),
+      upload: () => invoke('skins:uploadLocal'),
+      assign: (accountName, skinId) => invoke('skins:assignLocal', accountName, skinId),
+      clear: (accountName) => invoke('skins:clearLocal', accountName)
+    }
   },
 
   launcher: {
